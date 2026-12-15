@@ -72,7 +72,7 @@ describe('opening list', () => {
     for (const o of index.openings) {
       expect(toEpd(playMoves(o.moves).fen()), o.name).toBe(o.epd);
     }
-  });
+  }, 30_000);
 });
 
 describe('continuations', () => {

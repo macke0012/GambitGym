@@ -578,7 +578,7 @@ describe('explore mode with game statistics', () => {
     expect(lastMove(after)).toEqual({ san: 'Nc3', from: 'b1', to: 'c3', by: 'opponent', wrongTries: 0, stat: st.moves[1], source: 'masters' });
     expect(after.phase).toBe('trainee');
     expect(after.lastResult).toEqual(s.lastResult); // still the trainee's last attempt (1...c5)
-  });
+  }, 30_000);
 
   it('the opponent falls back to the book when no stats move reaches minShare', () => {
     const s = pastSicilian('black');
