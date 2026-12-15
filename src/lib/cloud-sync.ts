@@ -294,7 +294,16 @@ export async function signUpWithEmail(
   const cfg = requireConfig(opts.config);
   const fetchImpl = opts.fetchFn ?? fetch;
 
-  const res = await fetchImpl(`${cfg.url}/auth/v1/signup`, {
+  let redirectQuery = '';
+  try {
+    if (typeof window !== 'undefined' && /^https?:$/.test(window.location?.protocol ?? '')) {
+      redirectQuery = `?redirect_to=${encodeURIComponent(window.location.origin)}`;
+    }
+  } catch {
+    // non-browser environment
+  }
+
+  const res = await fetchImpl(`${cfg.url}/auth/v1/signup${redirectQuery}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -313,6 +322,104 @@ export async function signUpWithEmail(
     return { session: loadCloudSession(), needsEmailConfirmation: false };
   }
   return { session: null, needsEmailConfirmation: true };
+}
+
+function cleanCloudAuthUrl() {
+  try {
+    const url = new URL(window.location.href);
+    url.hash = '';
+    for (const key of ['error', 'error_code', 'error_description']) {
+      if (url.searchParams.has('error_code')) {
+        url.searchParams.delete(key);
+      }
+    }
+    history.replaceState(history.state, '', url.pathname + url.search);
+  } catch {
+    // non-browser environment
+  }
+}
+
+/**
+ * Completes a Supabase email-confirmation (or magic-link) redirect if the URL hash
+ * carries `#access_token=...&refresh_token=...` or an auth error fragment.
+ */
+export async function completeCloudAuthFromUrl(
+  opts: CloudCallOptions = {},
+): Promise<{ status: 'none' | 'signed-in'; email?: string }> {
+  if (typeof window === 'undefined' || !window.location) return { status: 'none' };
+
+  const hash = window.location.hash ?? '';
+  const search = window.location.search ?? '';
+  const hashParams = hash.startsWith('#') ? new URLSearchParams(hash.slice(1)) : null;
+  const searchParams = search ? new URLSearchParams(search) : null;
+
+  const hasHashAuth = Boolean(
+    hashParams &&
+      (hashParams.has('access_token') ||
+        hashParams.has('error') ||
+        hashParams.has('error_description') ||
+        hashParams.has('error_code')),
+  );
+  const hasSearchSupabaseError = Boolean(searchParams && searchParams.has('error_code'));
+
+  if (!hasHashAuth && !hasSearchSupabaseError) return { status: 'none' };
+
+  const errorDesc =
+    hashParams?.get('error_description') ||
+    hashParams?.get('error') ||
+    (hasSearchSupabaseError
+      ? searchParams?.get('error_description') || searchParams?.get('error')
+      : null);
+
+  cleanCloudAuthUrl();
+
+  if (errorDesc) {
+    throw new Error(errorDesc);
+  }
+
+  const accessToken = hashParams?.get('access_token');
+  const refreshToken = hashParams?.get('refresh_token');
+  if (!accessToken || !refreshToken) return { status: 'none' };
+
+  const cfg = opts.config ?? getCloudConfig();
+  if (!cfg) return { status: 'none' };
+
+  const fetchImpl = opts.fetchFn ?? fetch;
+  const userRes = await fetchImpl(`${cfg.url}/auth/v1/user`, {
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  const userBody = (await userRes.json().catch(() => null)) as
+    | { id?: string; email?: string; msg?: string; error_description?: string }
+    | null;
+  if (!userRes.ok || !userBody?.id) {
+    throw new Error(
+      userBody?.error_description ||
+        userBody?.msg ||
+        'Confirmation link could not be verified — please sign in.',
+    );
+  }
+
+  const expiresAtSec = Number(hashParams?.get('expires_at'));
+  const expiresInSec = Number(hashParams?.get('expires_in'));
+  const expiresAt =
+    Number.isFinite(expiresAtSec) && expiresAtSec > 0
+      ? expiresAtSec * 1000
+      : Date.now() + (Number.isFinite(expiresInSec) && expiresInSec > 0 ? expiresInSec : 3600) * 1000;
+
+  const session: CloudSession = {
+    user: { id: userBody.id, email: userBody.email ?? '' },
+    accessToken,
+    refreshToken,
+    expiresAt,
+  };
+  saveCloudSession(session);
+  await syncWithCloud(opts).catch(() => {});
+
+  const saved = loadCloudSession() ?? session;
+  return { status: 'signed-in', email: saved.user.email };
 }
 
 export async function signInWithEmail(

@@ -5,6 +5,7 @@ import { START_EPD, START_FEN } from './chess-utils';
 import { loadReviewLog, loadSrsCards, saveReviewLog, saveSrsCards } from './srs';
 import { loadStudyProgress, recordVariationResult } from './study-progress';
 import {
+  completeCloudAuthFromUrl,
   exportLocalBackup,
   importLocalBackup,
   loadCloudSession,
@@ -257,5 +258,88 @@ describe('cloud-sync', () => {
     // Local data stays intact after signing out
     expect(loadRepertoires()).toHaveLength(2);
     expect(Object.keys(loadSrsCards())).toHaveLength(3);
+  });
+
+  it('passes origin redirect_to on browser signUpWithEmail and completes hash confirmation callback', async () => {
+    vi.stubGlobal('localStorage', createMemoryStorage());
+
+    let replaceCalledWith = '';
+    const mockHistory = {
+      state: null,
+      replaceState: (_s: unknown, _t: string, url: string) => {
+        replaceCalledWith = url;
+      },
+    };
+    const mockWindow = {
+      location: {
+        protocol: 'https:',
+        origin: 'https://gambitgym-green.vercel.app',
+        href: 'https://gambitgym-green.vercel.app/#access_token=jwt-abc&refresh_token=ref-xyz&expires_in=3600&token_type=bearer&type=signup',
+        hash: '#access_token=jwt-abc&refresh_token=ref-xyz&expires_in=3600&token_type=bearer&type=signup',
+        search: '',
+      },
+    };
+    vi.stubGlobal('window', mockWindow);
+    vi.stubGlobal('history', mockHistory);
+
+    let signupUrl = '';
+    let userHeaders: Record<string, string> = {};
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes('/auth/v1/signup')) {
+        signupUrl = url;
+        return new Response(JSON.stringify({ id: 'u-conf', email: 'rook@chess.test' }), { status: 200 });
+      }
+      if (url.endsWith('/auth/v1/user')) {
+        userHeaders = (init?.headers ?? {}) as Record<string, string>;
+        return new Response(JSON.stringify({ id: 'u-conf', email: 'rook@chess.test' }), { status: 200 });
+      }
+      if (url.includes('/rest/v1/user_sync') && (!init?.method || init.method === 'GET')) {
+        return new Response('[]', { status: 200 });
+      }
+      if (url.includes('/rest/v1/user_sync') && init?.method === 'POST') {
+        return new Response('', { status: 201 });
+      }
+      return new Response('', { status: 200 });
+    };
+
+    const signupRes = await signUpWithEmail('rook@chess.test', 'secret123', {
+      config: TEST_CFG,
+      fetchFn: mockFetch,
+    });
+    expect(signupRes.needsEmailConfirmation).toBe(true);
+    expect(signupUrl).toContain('?redirect_to=https%3A%2F%2Fgambitgym-green.vercel.app');
+
+    const callbackRes = await completeCloudAuthFromUrl({ config: TEST_CFG, fetchFn: mockFetch });
+    expect(callbackRes).toEqual({ status: 'signed-in', email: 'rook@chess.test' });
+    expect(userHeaders.Authorization).toBe('Bearer jwt-abc');
+    expect(replaceCalledWith).toBe('/');
+    expect(loadCloudSession()?.user.email).toBe('rook@chess.test');
+  });
+
+  it('surfaces error_description from Supabase confirmation error redirect and clears hash', async () => {
+    vi.stubGlobal('localStorage', createMemoryStorage());
+
+    let cleaned = '';
+    vi.stubGlobal('window', {
+      location: {
+        protocol: 'https:',
+        origin: 'https://gambitgym-green.vercel.app',
+        href: 'https://gambitgym-green.vercel.app/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+        hash: '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+        search: '',
+      },
+    });
+    vi.stubGlobal('history', {
+      state: null,
+      replaceState: (_s: unknown, _t: string, url: string) => {
+        cleaned = url;
+      },
+    });
+
+    await expect(completeCloudAuthFromUrl({ config: TEST_CFG })).rejects.toThrow(
+      'Email link is invalid or has expired',
+    );
+    expect(cleaned).toBe('/');
   });
 });
