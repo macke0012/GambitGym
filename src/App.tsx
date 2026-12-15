@@ -1,14 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Color, DrillConfig, Opening, OpeningIndex } from './types';
+import type { Announcement, Color, DrillConfig, DrillMode, Opening, OpeningIndex } from './types';
 import { loadOpenings } from './lib/openings';
 import { completeLoginFromUrl } from './lib/lichess-auth';
-import { isCloudConfigured, completeCloudAuthFromUrl, loadCloudSession, scheduleCloudSync, syncWithCloud } from './lib/cloud-sync';
+import {
+  isCloudConfigured,
+  completeCloudAuthFromUrl,
+  loadCloudSession,
+  scheduleCloudSync,
+  syncWithCloud,
+  useCloudSession,
+} from './lib/cloud-sync';
+import {
+  checkIsAdmin,
+  dismissAnnouncementId,
+  fetchActiveAnnouncements,
+  loadDismissedAnnouncementIds,
+} from './lib/admin';
+import {
+  recordVisitOncePerSession,
+  trackFeatureUsed,
+  trackOpeningPractice,
+} from './lib/analytics';
 import { toggleThemeMode, useThemeMode } from './lib/theme';
 import { loadRepertoires, subscribeRepertoires } from './lib/repertoire';
 import { subscribeStudyProgress } from './lib/study-progress';
 import { getDueCards, loadSrsCards, subscribeSrs, syncCardsFromRepertoires } from './lib/srs';
 import LandingPage from './components/LandingPage';
 import AboutPage from './components/AboutPage';
+import { AnnouncementModal } from './components/AnnouncementModal';
+import AdminView from './components/admin/AdminView';
 import OpeningBrowser from './components/OpeningBrowser';
 import RecentGamesView from './components/games/RecentGamesView';
 import DrillBoard from './components/DrillBoard';
@@ -20,19 +40,34 @@ import ReviewView from './components/review/ReviewView';
 import EnginePlayView from './components/engine/EnginePlayView';
 import './App.css';
 
-type View = 'home' | 'openings' | 'repertoire' | 'review' | 'engine' | 'games' | 'about';
+type View = 'home' | 'openings' | 'repertoire' | 'review' | 'engine' | 'games' | 'about' | 'admin';
+
+function initialViewFromHash(): View {
+  try {
+    if (typeof window !== 'undefined' && window.location.hash === '#admin') {
+      return 'admin';
+    }
+  } catch {
+    // ignore
+  }
+  return 'home';
+}
 
 export default function App() {
   const [index, setIndex] = useState<OpeningIndex | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [cloudBanner, setCloudBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<View>(initialViewFromHash);
   const [drill, setDrill] = useState<DrillConfig | null>(null);
   const [repSession, setRepSession] = useState<{ opening: Opening; color: Color } | null>(null);
   const [initialRepId, setInitialRepId] = useState<string | undefined>(undefined);
   const [engineSeed, setEngineSeed] = useState<{ moves: string[]; color: Color; key: number } | null>(null);
   const [dueCount, setDueCount] = useState<number>(() => getDueCards(loadSrsCards()).length);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [activeModal, setActiveModal] = useState<Announcement | null>(null);
+  const [modalIsPreview, setModalIsPreview] = useState(false);
+  const cloudSession = useCloudSession();
   const theme = useThemeMode();
 
   useEffect(() => {
@@ -63,6 +98,24 @@ export default function App() {
       },
     );
     let disposed = false;
+    void recordVisitOncePerSession();
+    fetchActiveAnnouncements().then((list) => {
+      if (disposed || list.length === 0) return;
+      const dismissed = new Set(loadDismissedAnnouncementIds());
+      const next = list.find((a) => !dismissed.has(a.id));
+      if (next) {
+        setModalIsPreview(false);
+        setActiveModal(next);
+      }
+    });
+    const onHashChange = () => {
+      if (window.location.hash === '#admin') {
+        setDrill(null);
+        setRepSession(null);
+        setView('admin');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
     const refreshDue = () => {
       const synced = syncCardsFromRepertoires(loadRepertoires());
       if (!disposed) setDueCount(getDueCards(synced).length);
@@ -85,19 +138,59 @@ export default function App() {
     });
     return () => {
       disposed = true;
+      window.removeEventListener('hashchange', onHashChange);
       unsubRep();
       unsubProg();
       unsubSrs();
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    checkIsAdmin().then((ok) => {
+      if (!cancelled) setIsAdmin(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudSession?.user.id]);
+
+  const startDrill = useCallback((opening: Opening, color: Color, mode: DrillMode) => {
+    void trackOpeningPractice(opening, color, mode);
+    setDrill({ opening, color, mode });
+  }, []);
+
+  const startRepSession = useCallback((opening: Opening, color: Color) => {
+    void trackOpeningPractice(opening, color, 'variations');
+    void trackFeatureUsed('variations');
+    setRepSession({ opening, color });
+  }, []);
+
   const go = useCallback((next: View) => {
     setDrill(null);
     setRepSession(null);
     setView(next);
+    if (next === 'admin') {
+      try {
+        if (window.location.hash !== '#admin') history.replaceState(history.state, '', '#admin');
+      } catch {
+        // ignore
+      }
+    } else {
+      try {
+        if (window.location.hash === '#admin') history.replaceState(history.state, '', window.location.pathname + window.location.search);
+      } catch {
+        // ignore
+      }
+    }
     if (next === 'review') {
       const synced = syncCardsFromRepertoires(loadRepertoires());
       setDueCount(getDueCards(synced).length);
+      void trackFeatureUsed('review_srs');
+    } else if (next === 'engine') {
+      void trackFeatureUsed('engine');
+    } else if (next === 'games') {
+      void trackFeatureUsed('my_games');
     }
   }, []);
 
@@ -138,6 +231,11 @@ export default function App() {
           <button type="button" className={activeNav('about') ? 'active' : ''} onClick={() => go('about')}>
             About
           </button>
+          {isAdmin && (
+            <button type="button" className={activeNav('admin') ? 'active' : ''} onClick={() => go('admin')}>
+              Admin
+            </button>
+          )}
         </nav>
         {index && (
           <span className="muted app-count">{index.openings.length.toLocaleString()} openings</span>
@@ -186,17 +284,26 @@ export default function App() {
           <LandingPage openingCount={index?.openings.length ?? 3865} onNavigate={go} />
         )}
         {!drill && !repSession && view === 'about' && <AboutPage onNavigate={go} />}
-        {view !== 'home' && view !== 'about' && error && (
+        {!drill && !repSession && view === 'admin' && (
+          <AdminView
+            onNavigate={go}
+            onPreviewAnnouncement={(ann) => {
+              setModalIsPreview(true);
+              setActiveModal(ann);
+            }}
+          />
+        )}
+        {view !== 'home' && view !== 'about' && view !== 'admin' && error && (
           <p className="app-status error">Could not load openings: {error}</p>
         )}
-        {view !== 'home' && view !== 'about' && !error && !index && (
+        {view !== 'home' && view !== 'about' && view !== 'admin' && !error && !index && (
           <p className="app-status muted">Loading openings…</p>
         )}
         {index && !drill && !repSession && view === 'openings' && (
           <OpeningBrowser
             index={index}
-            onTrain={(opening, color, mode) => setDrill({ opening, color, mode })}
-            onRepVariations={(opening, color) => setRepSession({ opening, color })}
+            onTrain={startDrill}
+            onRepVariations={startRepSession}
           />
         )}
         {index && !drill && !repSession && view === 'repertoire' && (
@@ -217,8 +324,8 @@ export default function App() {
         {index && !drill && !repSession && view === 'games' && (
           <RecentGamesView
             index={index}
-            onTrain={(opening, color, mode) => setDrill({ opening, color, mode })}
-            onRepVariations={(opening, color) => setRepSession({ opening, color })}
+            onTrain={startDrill}
+            onRepVariations={startRepSession}
             onPlayEngine={launchEngine}
           />
         )}
@@ -246,6 +353,18 @@ export default function App() {
           />
         )}
       </main>
+      <AnnouncementModal
+        announcement={activeModal}
+        onDismiss={(id) => {
+          if (!modalIsPreview) dismissAnnouncementId(id);
+          setActiveModal(null);
+        }}
+        onAction={(id, targetView) => {
+          if (!modalIsPreview) dismissAnnouncementId(id);
+          setActiveModal(null);
+          go(targetView);
+        }}
+      />
     </div>
   );
 }

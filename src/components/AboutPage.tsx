@@ -140,7 +140,7 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
           <h2>Vibecoded &amp; Open Source</h2>
           <p className="muted">
             GambitGym is <strong>vibecoded</strong> and completely <strong>open source</strong> on GitHub. Everything runs
-            in your browser with offline PWA caching, no tracking, and no paywalled lines.
+            in your browser with offline PWA caching, zero personal tracking (only optional anonymous opening/visit counts), and no paywalled lines.
           </p>
         </article>
 

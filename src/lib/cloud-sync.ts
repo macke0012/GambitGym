@@ -511,7 +511,7 @@ export async function signOutCloud(opts: CloudCallOptions = {}): Promise<void> {
   }
 }
 
-async function ensureFreshSession(cfg: CloudConfig, fetchImpl: typeof fetch): Promise<CloudSession> {
+export async function ensureFreshSession(cfg: CloudConfig, fetchImpl: typeof fetch): Promise<CloudSession> {
   const current = loadCloudSession();
   if (!current) throw new Error('Not signed in.');
   if (current.expiresAt > Date.now() + 30_000) return current;

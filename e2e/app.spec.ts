@@ -157,6 +157,12 @@ test.describe('GambitGym production bundle E2E', () => {
     await page.getByRole('button', { name: /Switch to Dark theme/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
+    // Visiting /#admin unauthenticated renders the admin access gate without exposing stats or errors
+    await page.goto('/#admin');
+    await expect(
+      page.getByRole('heading', { name: /Admin Sign-In Required|Admin unavailable/i }),
+    ).toBeVisible();
+
     expect(errors).toEqual([]);
   });
 });

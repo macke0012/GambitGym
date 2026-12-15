@@ -292,6 +292,59 @@ export interface GameReviewResult {
   completedAt: number;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Broadcast modal announcements & anonymous admin statistics
+// ---------------------------------------------------------------------------------------------
+
+export type AnnouncementTone = 'info' | 'feature' | 'warning';
+export type AnnouncementCtaView =
+  | 'home'
+  | 'openings'
+  | 'repertoire'
+  | 'review'
+  | 'engine'
+  | 'games'
+  | 'about';
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  tone: AnnouncementTone;
+  cta_label: string | null;
+  cta_view: AnnouncementCtaView | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface TopOpeningStat {
+  eco: string;
+  openingName: string;
+  openingId: string;
+  count: number;
+  whiteCount: number;
+  blackCount: number;
+}
+
+export interface AdminStats {
+  windowDays: number;
+  uniqueVisitorsTotal: number;
+  uniqueVisitorsToday: number;
+  uniqueVisitors7d: number;
+  uniqueVisitors30d: number;
+  totalVisits: number;
+  totalPracticeSessions: number;
+  totalGameReviews: number;
+  totalCloudAccounts: number;
+  activeSyncedAccounts7d: number;
+  totalSyncedRepertoires: number;
+  totalSyncedSrsCards: number;
+  colorSplit: { white: number; black: number };
+  topOpenings: TopOpeningStat[];
+  featureCounts: Array<{ feature: string; count: number }>;
+  dailyActivity: Array<{ day: string; uniqueVisitors: number; practiceSessions: number }>;
+}
+
 export type GameAuditStatus = 'on-book' | 'user-deviated' | 'opponent-novelty' | 'no-repertoire';
 
 export interface GameAuditDeviation {

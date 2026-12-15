@@ -13,6 +13,7 @@ import {
   reviewGame,
 } from '../../lib/game-review';
 import { useLichessAuth } from '../../lib/lichess-auth';
+import { trackFeatureUsed } from '../../lib/analytics';
 import {
   addMoveToRepertoire,
   loadRepertoires,
@@ -264,6 +265,7 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
       setError(null);
       try {
         const parsed = parsePgnGame(pgnText, index, pgnColor);
+        void trackFeatureUsed('pgn_review');
         setGames((prev) => [parsed, ...prev.filter((g) => g.id !== parsed.id)]);
         setSelectedId(parsed.id);
         setStepState({ id: parsed.id, ply: parsed.opening?.moves.length ?? 0 });
@@ -288,6 +290,7 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
       setLinePreviewState(null);
       setRetryWrap(null);
       setReviewProgress({ gameId: selectedGame.id, done: 0, total: selectedGame.moves.length, moves: [] });
+      void trackFeatureUsed('game_review');
 
       try {
         const result = await reviewGame(selectedGame, {
