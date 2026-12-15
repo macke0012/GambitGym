@@ -10,9 +10,11 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(260px, 360px);
   gap: 28px;
   align-items: center;
-  background: var(--surface);
+  background:
+    radial-gradient(circle at 85% 20%, var(--accent-soft), transparent 55%),
+    var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) + 4px);
   padding: 28px;
   box-shadow: var(--shadow);
 }

@@ -146,9 +146,16 @@ test.describe('GambitGym production bundle E2E', () => {
     await expect(page.getByText('Black accuracy')).toBeVisible();
     await expect(page.getByRole('img', { name: /Game evaluation chart/i })).toBeVisible();
 
-    // Jump to 3...Nf6?? blunder and check concrete mate explanation
+    // Jump to 3...Nf6?? blunder and check concrete mate explanation + destination square badge
     await page.locator('.rg-moves-card button', { hasText: 'Nf6' }).click();
     await expect(page.locator('.gr-why')).toContainText(/mate/i);
+    await expect(page.locator('.rg-sq-badge.is-blunder')).toHaveText('??');
+
+    // Toggle theme between Dark and Light cleanly without errors
+    await page.getByRole('button', { name: /Switch to Light theme/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: /Switch to Dark theme/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     expect(errors).toEqual([]);
   });

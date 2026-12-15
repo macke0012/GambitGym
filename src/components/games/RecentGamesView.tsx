@@ -58,6 +58,15 @@ function formatRelativeDate(epochMs: number): string {
   return new Date(epochMs).toLocaleDateString();
 }
 
+function squareCornerPercent(square: string, orientation: Color): { left: number; top: number } | null {
+  const f = 'abcdefgh'.indexOf(square[0] ?? '');
+  const r = '12345678'.indexOf(square[1] ?? '');
+  if (f < 0 || r < 0) return null;
+  const col = orientation === 'white' ? f : 7 - f;
+  const row = orientation === 'white' ? 7 - r : r;
+  return { left: (col + 1) * 12.5, top: row * 12.5 };
+}
+
 export default function RecentGamesView({ index, onTrain, onRepVariations, onPlayEngine }: RecentGamesViewProps) {
   const auth = useLichessAuth();
   const [repertoires, setRepertoires] = useState<Repertoire[]>(() => loadRepertoires());
@@ -555,11 +564,54 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
     darkSquareStyle: DARK_SQUARE,
     lightSquareNotationStyle: LIGHT_NOTATION,
     darkSquareNotationStyle: DARK_NOTATION,
-    animationDurationInMs: 120,
+    animationDurationInMs: 180,
   };
+
+  useEffect(() => {
+    if (!selectedGame) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (linePreview) handleStepPreview(-1);
+        else goTo(ply - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (linePreview) handleStepPreview(1);
+        else goTo(ply + 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        goTo(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        goTo(selectedGame.moves.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const boardEvalPct = activeReviewedMove ? evalWinPercent(activeReviewedMove.evalAfter) : 50;
   const boardEvalText = activeReviewedMove ? formatEval(activeReviewedMove.evalAfter) : null;
+  const boardBadgeCorner =
+    !linePreview &&
+    !retryState &&
+    activeReviewedMove &&
+    selectedGame &&
+    activeReviewedMove.tier !== 'book' &&
+    activeReviewedMove.tier !== 'good' &&
+    activeReviewedMove.tier !== 'excellent'
+      ? squareCornerPercent(activeReviewedMove.to, selectedGame.userColor)
+      : null;
 
   const trainableOpening = selectedGame ? openingForGame(selectedGame) : null;
   const bookEndPly = selectedGame?.opening?.moves.length ?? 0;
@@ -751,12 +803,26 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                     <div className="rg-eval-strip" aria-label={`Position evaluation ${boardEvalText}`}>
                       <div className="rg-eval-track">
                         <div className="rg-eval-white" style={{ width: `${boardEvalPct}%` }} />
+                        <span className="rg-eval-mid" aria-hidden />
                       </div>
                       <span className="rg-eval-val mono">{boardEvalText}</span>
                     </div>
                   )}
                   <div className="rg-board-wrap">
                     <Chessboard options={boardOptions} />
+                    {boardBadgeCorner && activeReviewedMove && (
+                      <span
+                        key={activeReviewedMove.ply}
+                        className={`rg-sq-badge is-${activeReviewedMove.tier}`}
+                        style={{
+                          left: `${boardBadgeCorner.left}%`,
+                          top: `${boardBadgeCorner.top}%`,
+                        }}
+                        aria-hidden
+                      >
+                        {TIER_META[activeReviewedMove.tier].symbol}
+                      </span>
+                    )}
                   </div>
                   <div className="rg-stepper">
                     <button type="button" onClick={() => goTo(0)} disabled={ply === 0} title="Start">

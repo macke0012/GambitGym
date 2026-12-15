@@ -15,6 +15,44 @@ const SUMMARY_TIERS: readonly MoveTier[] = [
   'blunder',
 ];
 
+const RING_RADIUS = 16;
+const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+
+function AccuracyCard(props: { label: string; accuracy: number; isUser: boolean; tone: 'white' | 'black' }) {
+  const { label, accuracy, isUser, tone } = props;
+  const clamped = Math.max(0, Math.min(100, accuracy));
+  const offset = RING_CIRC * (1 - clamped / 100);
+  const ringStroke = clamped >= 85 ? 'var(--good)' : clamped >= 65 ? 'var(--accent)' : 'var(--warn)';
+
+  return (
+    <div className={`gr-acc-box ${isUser ? 'is-user' : ''}`}>
+      <div className="gr-acc-meta">
+        <span className="muted gr-acc-label">
+          <span className={`ob-swatch is-${tone}`} aria-hidden />
+          {label}
+        </span>
+        <strong className="tabular-nums">{clamped.toFixed(1)}%</strong>
+      </div>
+      <svg className="gr-acc-ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r={RING_RADIUS} fill="none" stroke="var(--border)" strokeWidth="4" />
+        <circle
+          className="gr-acc-ring-fill"
+          cx="20"
+          cy="20"
+          r={RING_RADIUS}
+          fill="none"
+          stroke={ringStroke}
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={RING_CIRC.toFixed(2)}
+          strokeDashoffset={offset.toFixed(2)}
+          transform="rotate(-90 20 20)"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export interface LinePreviewState {
   label: string;
   baseFen: string;
@@ -98,10 +136,10 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
           <h3>Game Review</h3>
           <span className="muted gr-sub">
             {review
-              ? `Stockfish depth ${review.depth} · local analysis`
+              ? `Stockfish depth ${review.depth} · ←/→ keys step through moves`
               : analyzing
                 ? `Evaluating position ${progress?.done ?? 0} of ${progress?.total ?? game.moves.length}…`
-                : 'Move tiers, accuracy & why each critical move worked or failed'}
+                : 'Move tiers, accuracy rings & concrete explanations for every turn'}
           </span>
         </div>
 
@@ -152,14 +190,18 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
         <>
           {review && (
             <div className="gr-acc-row">
-              <div className={`gr-acc-box ${game.userColor === 'white' ? 'is-user' : ''}`}>
-                <span className="muted">White accuracy</span>
-                <strong>{review.whiteAccuracy.toFixed(1)}%</strong>
-              </div>
-              <div className={`gr-acc-box ${game.userColor === 'black' ? 'is-user' : ''}`}>
-                <span className="muted">Black accuracy</span>
-                <strong>{review.blackAccuracy.toFixed(1)}%</strong>
-              </div>
+              <AccuracyCard
+                label="White accuracy"
+                accuracy={review.whiteAccuracy}
+                isUser={game.userColor === 'white'}
+                tone="white"
+              />
+              <AccuracyCard
+                label="Black accuracy"
+                accuracy={review.blackAccuracy}
+                isUser={game.userColor === 'black'}
+                tone="black"
+              />
             </div>
           )}
 
@@ -178,11 +220,12 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
                 const totalBoth = review.whiteCounts[tier] + review.blackCounts[tier];
                 if (totalBoth === 0) return null;
                 const meta = TIER_META[tier];
+                const isSelectedTier = activeMove?.tier === tier;
                 return (
                   <button
                     key={tier}
                     type="button"
-                    className={`gr-tier-pill is-${tier}`}
+                    className={`gr-tier-pill is-${tier} ${isSelectedTier ? 'is-active' : ''}`}
                     onClick={() => jumpToTier(tier)}
                     title={`Jump to ${meta.label} move (${count} yours, ${totalBoth} total)`}
                   >
@@ -249,7 +292,7 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
           )}
 
           {activeMove ? (
-            <div className={`gr-move-detail is-${activeMove.tier}`}>
+            <div key={activeMove.ply} className={`gr-move-detail is-${activeMove.tier}`}>
               <div className="gr-move-top">
                 <span className={`gr-tier-badge is-${activeMove.tier}`}>
                   {TIER_META[activeMove.tier].symbol} {TIER_META[activeMove.tier].label}
@@ -357,7 +400,7 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
             </div>
           ) : (
             <p className="muted gr-start-note">
-              Starting position — click any move on the chart or move list to see its tier and explanation.
+              Starting position — click any move on the chart or use ← / → keys to step through the game.
             </p>
           )}
         </>

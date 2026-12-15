@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Color, DrillConfig, Opening, OpeningIndex } from './types';
 import { loadOpenings } from './lib/openings';
 import { completeLoginFromUrl } from './lib/lichess-auth';
-import { completeCloudAuthFromUrl, isCloudConfigured, loadCloudSession, scheduleCloudSync, syncWithCloud } from './lib/cloud-sync';
+import { isCloudConfigured, completeCloudAuthFromUrl, loadCloudSession, scheduleCloudSync, syncWithCloud } from './lib/cloud-sync';
+import { toggleThemeMode, useThemeMode } from './lib/theme';
 import { loadRepertoires, subscribeRepertoires } from './lib/repertoire';
 import { subscribeStudyProgress } from './lib/study-progress';
 import { getDueCards, loadSrsCards, subscribeSrs, syncCardsFromRepertoires } from './lib/srs';
@@ -32,6 +33,7 @@ export default function App() {
   const [initialRepId, setInitialRepId] = useState<string | undefined>(undefined);
   const [engineSeed, setEngineSeed] = useState<{ moves: string[]; color: Color; key: number } | null>(null);
   const [dueCount, setDueCount] = useState<number>(() => getDueCards(loadSrsCards()).length);
+  const theme = useThemeMode();
 
   useEffect(() => {
     loadOpenings().then(setIndex, (e: unknown) => setError(String(e)));
@@ -141,6 +143,24 @@ export default function App() {
           <span className="muted app-count">{index.openings.length.toLocaleString()} openings</span>
         )}
         <div className="app-header-end">
+          <button
+            type="button"
+            className="app-theme-btn"
+            onClick={toggleThemeMode}
+            title={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+            aria-label={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+          >
+            {theme === 'dark' ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+              </svg>
+            )}
+          </button>
           <AccountMenu />
           <ExplorerSettingsMenu authError={authError} />
         </div>
