@@ -35,3 +35,8 @@ create policy "Users can update their own sync row"
   on public.user_sync for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete their own sync row" on public.user_sync;
+create policy "Users can delete their own sync row"
+  on public.user_sync for delete
+  using (auth.uid() = user_id);
