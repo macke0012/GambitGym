@@ -180,8 +180,10 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
         <article className="ab-card">
           <h2>Vibecoded &amp; Open Source</h2>
           <p className="muted">
-            GambitGym is <strong>vibecoded</strong> and completely <strong>open source</strong> on GitHub. Everything runs
-            in your browser with offline PWA caching, zero personal tracking (only optional anonymous opening/visit counts), and no paywalled lines.
+            Created by a studying software developer — GambitGym is <strong>vibecoded</strong> and completely{' '}
+            <strong>open source</strong> on GitHub. Honestly, I only made this with AI because I couldn’t care enough
+            to spend days building it all by hand. Still, everything runs smoothly in your browser with offline PWA
+            caching and zero paywalled lines.
           </p>
         </article>
 
