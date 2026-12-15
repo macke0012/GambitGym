@@ -19,6 +19,7 @@ import {
   loadSrsCards,
   previewIntervals,
   reviewSrsCard,
+  subscribeSrs,
   syncCardsFromRepertoires,
 } from '../../lib/srs';
 import './ReviewView.css';
@@ -423,12 +424,24 @@ export default function ReviewView({ index, onOpenRepertoire }: ReviewViewProps)
   const [practiceQueueIds, setPracticeQueueIds] = useState<string[] | null>(null);
   const [practiceIndex, setPracticeIndex] = useState(0);
 
+  const savingSelfRef = useRef(false);
+
   useEffect(() => {
-    return subscribeRepertoires(() => {
+    const unsubRep = subscribeRepertoires(() => {
       const synced = syncCardsFromRepertoires(loadRepertoires());
       setCards(synced);
       setNowMs(Date.now());
     });
+    const unsubSrs = subscribeSrs(() => {
+      if (savingSelfRef.current) return;
+      setCards(loadSrsCards());
+      setReviewLog(loadReviewLog());
+      setNowMs(Date.now());
+    });
+    return () => {
+      unsubRep();
+      unsubSrs();
+    };
   }, []);
 
   const allCards = useMemo(
@@ -458,7 +471,9 @@ export default function ReviewView({ index, onOpenRepertoire }: ReviewViewProps)
   const handleGrade = useCallback(
     (cardId: string, grade: Grade) => {
       const now = new Date();
+      savingSelfRef.current = true;
       const updated = reviewSrsCard(cardId, grade, now);
+      savingSelfRef.current = false;
       if (updated) {
         setCards((prev) => ({ ...prev, [updated.id]: updated }));
       } else {

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SrsCardRecord } from '../types';
 import { createRepertoire, loadRepertoires, saveRepertoires, addMoveToRepertoire } from './repertoire';
-import { START_FEN } from './chess-utils';
+import { START_EPD, START_FEN } from './chess-utils';
+import { loadReviewLog, loadSrsCards, saveReviewLog, saveSrsCards } from './srs';
 import { loadStudyProgress, recordVariationResult } from './study-progress';
 import {
   exportLocalBackup,
@@ -31,6 +33,28 @@ const TEST_CFG: CloudConfig = {
   anonKey: 'anon-key-123',
 };
 
+function makeSrsCard(id: string, overrides: Partial<SrsCardRecord> = {}): SrsCardRecord {
+  return {
+    id,
+    repertoireId: 'rep-1',
+    repertoireName: 'Test Repertoire',
+    color: 'white',
+    epd: START_EPD,
+    san: 'e4',
+    setupMoves: [],
+    due: 1_700_000_000_000,
+    stability: 2.5,
+    difficulty: 5,
+    elapsedDays: 0,
+    scheduledDays: 1,
+    reps: 1,
+    lapses: 0,
+    state: 2,
+    lastReview: 1_699_900_000_000,
+    ...overrides,
+  };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -44,19 +68,71 @@ describe('cloud-sync', () => {
     saveRepertoires([localRep]);
     recordVariationResult(localRep.id, 'line-1', true);
 
-    const backupJson = JSON.stringify(exportLocalBackup());
+    const backupSharedOlder = makeSrsCard('card-shared', { reps: 1, lastReview: 1000 });
+    const backupOnlyCard = makeSrsCard('card-backup-only', { san: 'd4', reps: 2 });
+    saveSrsCards({
+      [backupSharedOlder.id]: backupSharedOlder,
+      [backupOnlyCard.id]: backupOnlyCard,
+    });
+    saveReviewLog({ '2026-01-01': 5, '2026-01-02': 2 });
 
-    // Simulate a second browser with another repertoire and another mastered line
+    const exported = exportLocalBackup();
+    expect(Object.keys(exported.srsCards ?? {})).toEqual(['card-shared', 'card-backup-only']);
+    expect(exported.reviewLog).toEqual({ '2026-01-01': 5, '2026-01-02': 2 });
+    const backupJson = JSON.stringify(exported);
+
+    // Simulate a second browser with another repertoire, mastered line, newer card reps, and review log
     let otherRep = createRepertoire('My Caro-Kann', 'black');
     otherRep = addMoveToRepertoire(otherRep, START_FEN, 'e4')!.repertoire;
     saveRepertoires([otherRep]);
     recordVariationResult(localRep.id, 'line-2', true);
+
+    const localSharedNewer = makeSrsCard('card-shared', { reps: 4, lastReview: 2000 });
+    const localOnlyCard = makeSrsCard('card-local-only', { san: 'c4', reps: 1 });
+    saveSrsCards({
+      [localSharedNewer.id]: localSharedNewer,
+      [localOnlyCard.id]: localOnlyCard,
+    });
+    saveReviewLog({ '2026-01-01': 3, '2026-01-03': 7 });
 
     const res = importLocalBackup(backupJson);
     expect(res.repertoiresCount).toBe(2);
     expect(res.masteredLinesCount).toBe(2);
     expect(loadRepertoires().map((r) => r.name)).toContain('My Sicilian');
     expect(loadStudyProgress()[localRep.id].masteredLineIds.sort()).toEqual(['line-1', 'line-2']);
+
+    const mergedCards = loadSrsCards();
+    expect(Object.keys(mergedCards).sort()).toEqual([
+      'card-backup-only',
+      'card-local-only',
+      'card-shared',
+    ]);
+    expect(mergedCards['card-shared'].reps).toBe(4);
+    expect(loadReviewLog()).toEqual({
+      '2026-01-01': 5,
+      '2026-01-02': 2,
+      '2026-01-03': 7,
+    });
+  });
+
+  it('imports legacy v1 backups without srsCards or reviewLog while keeping local SRS data', () => {
+    vi.stubGlobal('localStorage', createMemoryStorage());
+
+    const localCard = makeSrsCard('card-keep', { reps: 3 });
+    saveSrsCards({ [localCard.id]: localCard });
+    saveReviewLog({ '2026-02-01': 4 });
+
+    const legacyBackup = JSON.stringify({
+      version: 1,
+      exportedAt: 123456,
+      repertoires: [],
+      progress: {},
+    });
+
+    const res = importLocalBackup(legacyBackup);
+    expect(res.repertoiresCount).toBe(0);
+    expect(loadSrsCards()).toEqual({ [localCard.id]: localCard });
+    expect(loadReviewLog()).toEqual({ '2026-02-01': 4 });
   });
 
   it('drops redundant empty default shells when merging repertoires', () => {
@@ -87,10 +163,21 @@ describe('cloud-sync', () => {
     saveRepertoires([localRep]);
     recordVariationResult('rep-shared', 'local-var', true);
 
+    const localConflictCard = makeSrsCard('card-conflict', { reps: 2, lastReview: 1000 });
+    const localOnlyCard = makeSrsCard('card-local', { san: 'd4', reps: 1 });
+    saveSrsCards({
+      [localConflictCard.id]: localConflictCard,
+      [localOnlyCard.id]: localOnlyCard,
+    });
+    saveReviewLog({ '2026-03-01': 6, '2026-03-02': 1 });
+
     let remoteRep = createRepertoire('Cloud Line', 'black');
     remoteRep = addMoveToRepertoire(remoteRep, START_FEN, 'e4')!.repertoire;
+    const remoteConflictCard = makeSrsCard('card-conflict', { reps: 5, lastReview: 3000 });
+    const remoteOnlyCard = makeSrsCard('card-remote', { san: 'c5', reps: 3 });
 
-    let pushedBody: Record<string, unknown> | null = null;
+    let selectUrl = '';
+    const pushed: { body: Record<string, unknown> | null } = { body: null };
     const mockFetch: typeof fetch = async (input, init) => {
       const url = String(input);
       if (url.includes('/auth/v1/token')) {
@@ -105,6 +192,7 @@ describe('cloud-sync', () => {
         );
       }
       if (url.includes('/rest/v1/user_sync') && (!init?.method || init.method === 'GET')) {
+        selectUrl = url;
         return new Response(
           JSON.stringify([
             {
@@ -117,13 +205,22 @@ describe('cloud-sync', () => {
                   lastPracticedAt: 500,
                 },
               },
+              srs_cards: {
+                [remoteConflictCard.id]: remoteConflictCard,
+                [remoteOnlyCard.id]: remoteOnlyCard,
+              },
+              review_log: {
+                '2026-03-01': 4,
+                '2026-03-02': 9,
+                '2026-03-03': 3,
+              },
             },
           ]),
           { status: 200 },
         );
       }
       if (url.includes('/rest/v1/user_sync') && init?.method === 'POST') {
-        pushedBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+        pushed.body = JSON.parse(String(init.body)) as Record<string, unknown>;
         return new Response('', { status: 201 });
       }
       return new Response('', { status: 200 });
@@ -134,13 +231,31 @@ describe('cloud-sync', () => {
       fetchFn: mockFetch,
     });
     expect(session.user.email).toBe('player@chess.test');
+    expect(selectUrl).toContain('select=repertoires,progress,settings,game_accounts,srs_cards,review_log');
     expect(loadRepertoires()).toHaveLength(2);
     expect(loadStudyProgress()['rep-shared'].masteredLineIds.sort()).toEqual(['cloud-var', 'local-var']);
-    expect(pushedBody).not.toBeNull();
+
+    const mergedCards = loadSrsCards();
+    expect(Object.keys(mergedCards).sort()).toEqual(['card-conflict', 'card-local', 'card-remote']);
+    expect(mergedCards['card-conflict'].reps).toBe(5);
+    expect(loadReviewLog()).toEqual({
+      '2026-03-01': 6,
+      '2026-03-02': 9,
+      '2026-03-03': 3,
+    });
+
+    expect(pushed.body).not.toBeNull();
+    expect(pushed.body?.srs_cards).toEqual(mergedCards);
+    expect(pushed.body?.review_log).toEqual({
+      '2026-03-01': 6,
+      '2026-03-02': 9,
+      '2026-03-03': 3,
+    });
 
     await signOutCloud({ config: TEST_CFG, fetchFn: mockFetch });
     expect(loadCloudSession()).toBeNull();
     // Local data stays intact after signing out
     expect(loadRepertoires()).toHaveLength(2);
+    expect(Object.keys(loadSrsCards())).toHaveLength(3);
   });
 });

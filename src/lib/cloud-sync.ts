@@ -1,10 +1,18 @@
 // Optional cloud account creation and cross-device sync (Supabase Auth + Postgres REST)
 // layered on top of localStorage, plus zero-backend JSON backup export/import.
 import { useSyncExternalStore } from 'react';
-import type { ExplorerSettings, Repertoire } from '../types';
+import type { ExplorerSettings, Repertoire, SrsCardRecord } from '../types';
 import { loadSavedGameAccounts, saveGameAccounts, type SavedGameAccounts } from './recent-games';
 import { loadRepertoires, saveRepertoires } from './repertoire';
 import { getExplorerSettings, setExplorerSettings } from './settings';
+import {
+  loadReviewLog,
+  loadSrsCards,
+  mergeReviewLogs,
+  mergeSrsCards,
+  saveReviewLog,
+  saveSrsCards,
+} from './srs';
 import {
   loadStudyProgress,
   mergeStudyProgress,
@@ -39,6 +47,8 @@ export interface CloudBackupPayload {
   progress: StudyProgressMap;
   settings: ExplorerSettings;
   gameAccounts: SavedGameAccounts;
+  srsCards?: Record<string, SrsCardRecord>;
+  reviewLog?: Record<string, number>;
 }
 
 export interface CloudCallOptions {
@@ -158,7 +168,7 @@ export function mergeRepertoires(local: Repertoire[], remote: Repertoire[]): Rep
   return filtered.length > 0 ? filtered : combined;
 }
 
-/** Export all local repertoires, study progress, settings, and game usernames as a JSON-serializable backup. */
+/** Export all local repertoires, study progress, settings, game usernames, and FSRS data as a JSON-serializable backup. */
 export function exportLocalBackup(): CloudBackupPayload {
   return {
     version: 1,
@@ -167,6 +177,8 @@ export function exportLocalBackup(): CloudBackupPayload {
     progress: loadStudyProgress(),
     settings: getExplorerSettings(),
     gameAccounts: loadSavedGameAccounts(),
+    srsCards: loadSrsCards(),
+    reviewLog: loadReviewLog(),
   };
 }
 
@@ -195,6 +207,20 @@ export function importLocalBackup(jsonText: string): {
       : {};
   const mergedProgress = mergeStudyProgress(loadStudyProgress(), remoteProgress);
   saveStudyProgress(mergedProgress);
+
+  const remoteSrsCards =
+    parsed.srsCards && typeof parsed.srsCards === 'object' && !Array.isArray(parsed.srsCards)
+      ? (parsed.srsCards as Record<string, SrsCardRecord>)
+      : {};
+  const mergedSrsCards = mergeSrsCards(loadSrsCards(), remoteSrsCards);
+  saveSrsCards(mergedSrsCards);
+
+  const remoteReviewLog =
+    parsed.reviewLog && typeof parsed.reviewLog === 'object' && !Array.isArray(parsed.reviewLog)
+      ? (parsed.reviewLog as Record<string, number>)
+      : {};
+  const mergedReviewLog = mergeReviewLogs(loadReviewLog(), remoteReviewLog);
+  saveReviewLog(mergedReviewLog);
 
   if (parsed.gameAccounts && typeof parsed.gameAccounts === 'object') {
     const cur = loadSavedGameAccounts();
@@ -369,6 +395,8 @@ interface RemoteSyncRow {
   progress?: StudyProgressMap;
   settings?: ExplorerSettings;
   game_accounts?: SavedGameAccounts;
+  srs_cards?: Record<string, SrsCardRecord>;
+  review_log?: Record<string, number>;
 }
 
 /**
@@ -387,7 +415,7 @@ export async function syncWithCloud(opts: CloudCallOptions = {}): Promise<CloudS
   };
 
   const getRes = await fetchImpl(
-    `${cfg.url}/rest/v1/user_sync?user_id=eq.${encodeURIComponent(session.user.id)}&select=repertoires,progress,settings,game_accounts`,
+    `${cfg.url}/rest/v1/user_sync?user_id=eq.${encodeURIComponent(session.user.id)}&select=repertoires,progress,settings,game_accounts,srs_cards,review_log`,
     { headers },
   );
 
@@ -406,6 +434,8 @@ export async function syncWithCloud(opts: CloudCallOptions = {}): Promise<CloudS
   const localProgress = loadStudyProgress();
   const localAccounts = loadSavedGameAccounts();
   const localSettings = getExplorerSettings();
+  const localSrsCards = loadSrsCards();
+  const localReviewLog = loadReviewLog();
 
   const mergedReps = remote?.repertoires
     ? mergeRepertoires(localReps, remote.repertoires)
@@ -422,11 +452,21 @@ export async function syncWithCloud(opts: CloudCallOptions = {}): Promise<CloudS
     chesscom: localAccounts.chesscom || remote?.game_accounts?.chesscom || '',
   };
   const mergedSettings = remote?.settings ? { ...remote.settings, ...localSettings } : localSettings;
+  const mergedSrsCards =
+    remote?.srs_cards && typeof remote.srs_cards === 'object' && !Array.isArray(remote.srs_cards)
+      ? mergeSrsCards(localSrsCards, remote.srs_cards)
+      : localSrsCards;
+  const mergedReviewLog =
+    remote?.review_log && typeof remote.review_log === 'object' && !Array.isArray(remote.review_log)
+      ? mergeReviewLogs(localReviewLog, remote.review_log)
+      : localReviewLog;
 
   // Save merged state locally
   saveRepertoires(mergedReps);
   saveStudyProgress(mergedProgress);
   saveGameAccounts(mergedAccounts);
+  saveSrsCards(mergedSrsCards);
+  saveReviewLog(mergedReviewLog);
 
   // Upsert merged state to cloud
   const putRes = await fetchImpl(`${cfg.url}/rest/v1/user_sync?on_conflict=user_id`, {
@@ -441,6 +481,8 @@ export async function syncWithCloud(opts: CloudCallOptions = {}): Promise<CloudS
       progress: mergedProgress,
       settings: mergedSettings,
       game_accounts: mergedAccounts,
+      srs_cards: mergedSrsCards,
+      review_log: mergedReviewLog,
       updated_at: new Date().toISOString(),
     }),
   });

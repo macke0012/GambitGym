@@ -20,6 +20,7 @@ import {
   type RecentGame,
 } from '../../lib/recent-games';
 import { GameAuditCard } from './GameAuditCard';
+import { PrepReportPanel } from './PrepReportPanel';
 import './RecentGamesView.css';
 
 export interface RecentGamesViewProps {
@@ -62,6 +63,27 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
       const next = current.map((r) => (r.id === repertoireId ? res.repertoire : r));
       saveRepertoires(next);
       setRepertoires(next);
+    },
+    [],
+  );
+
+  const handleAddManyReplies = useCallback(
+    (items: Array<{ repertoireId: string; epdBefore: string; san: string }>) => {
+      let next = loadRepertoires();
+      let changed = false;
+      for (const item of items) {
+        const target = next.find((r) => r.id === item.repertoireId);
+        if (!target) continue;
+        const res = addMoveToRepertoire(target, item.epdBefore, item.san, { auto: false });
+        if (res && res.added) {
+          next = next.map((r) => (r.id === item.repertoireId ? res.repertoire : r));
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveRepertoires(next);
+        setRepertoires(next);
+      }
     },
     [],
   );
@@ -249,7 +271,19 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
       )}
 
       {games.length > 0 && (
-        <div className="rg-workspace">
+        <>
+          <PrepReportPanel
+            games={games}
+            repertoires={repertoires}
+            onAddReply={handleAddOpponentReply}
+            onAddManyReplies={handleAddManyReplies}
+            onSelectGame={(gameId, plyTarget) => {
+              setFilter('all');
+              setSelectedId(gameId);
+              if (plyTarget !== undefined) setStepState({ id: gameId, ply: plyTarget });
+            }}
+          />
+          <div className="rg-workspace">
           <section className="rg-list-col" aria-label="Recent games">
             <div className="rg-filters">
               {(['all', 'white', 'black', 'losses'] as const).map((f) => (
@@ -429,6 +463,7 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
             </section>
           )}
         </div>
+        </>
       )}
     </div>
   );

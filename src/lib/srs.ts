@@ -11,6 +11,18 @@ const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 
+const listeners = new Set<() => void>();
+
+function notifySrsChange(): void {
+  for (const fn of listeners) fn();
+}
+
+/** Subscribe to FSRS card and review log persistence changes. */
+export function subscribeSrs(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 const scheduler = fsrs();
 
 const GRADE_MAP: Record<1 | 2 | 3 | 4, Grade> = {
@@ -80,6 +92,7 @@ export function saveSrsCards(cards: Record<string, SrsCardRecord>): void {
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(SRS_CARDS_KEY, JSON.stringify(cards));
+    notifySrsChange();
   } catch {
     // Best effort: ignore quota or private-mode errors.
   }
@@ -105,13 +118,67 @@ export function loadReviewLog(): Record<string, number> {
   }
 }
 
-function saveReviewLog(log: Record<string, number>): void {
+/** Persist daily review counts to localStorage. */
+export function saveReviewLog(log: Record<string, number>): void {
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(SRS_LOG_KEY, JSON.stringify(log));
+    notifySrsChange();
   } catch {
     // Best effort: ignore quota or private-mode errors.
   }
+}
+
+function pickNewerSrsCard(localCard: SrsCardRecord, remoteCard: SrsCardRecord): SrsCardRecord {
+  if (remoteCard.reps !== localCard.reps) {
+    return remoteCard.reps > localCard.reps ? remoteCard : localCard;
+  }
+  const localLast = localCard.lastReview ?? -Infinity;
+  const remoteLast = remoteCard.lastReview ?? -Infinity;
+  if (remoteLast !== localLast) {
+    return remoteLast > localLast ? remoteCard : localCard;
+  }
+  if (remoteCard.stability !== localCard.stability) {
+    return remoteCard.stability > localCard.stability ? remoteCard : localCard;
+  }
+  return localCard;
+}
+
+/**
+ * Merge local and remote FSRS card maps, taking the union of keys and resolving conflicts by
+ * highest `reps`, then latest `lastReview`, then highest `stability`.
+ */
+export function mergeSrsCards(
+  local: Record<string, SrsCardRecord>,
+  remote: Record<string, SrsCardRecord>,
+): Record<string, SrsCardRecord> {
+  const merged: Record<string, SrsCardRecord> = {};
+  const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
+  for (const id of keys) {
+    const localCard = local[id];
+    const remoteCard = remote[id];
+    if (!localCard) {
+      merged[id] = remoteCard;
+    } else if (!remoteCard) {
+      merged[id] = localCard;
+    } else {
+      merged[id] = pickNewerSrsCard(localCard, remoteCard);
+    }
+  }
+  return merged;
+}
+
+/** Merge local and remote daily review logs by taking the max review count per date key. */
+export function mergeReviewLogs(
+  local: Record<string, number>,
+  remote: Record<string, number>,
+): Record<string, number> {
+  const merged: Record<string, number> = {};
+  const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
+  for (const date of keys) {
+    merged[date] = Math.max(local[date] ?? 0, remote[date] ?? 0);
+  }
+  return merged;
 }
 
 function toFsrsCard(record: SrsCardRecord): Card {

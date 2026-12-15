@@ -35,6 +35,8 @@ import {
 import ExplorerStats from '../explorer/ExplorerStats';
 import { uciSquares } from '../explorer/format';
 import PgnModal from './PgnModal';
+import StarterTemplatesModal from './StarterTemplatesModal';
+import MoveTree from './MoveTree';
 import RepertoireTrainer from './RepertoireTrainer';
 import './RepertoireView.css';
 
@@ -93,8 +95,9 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
   const [hoveredUci, setHoveredUci] = useState<string | null>(null);
   const [autoReply, setAutoReply] = useState(true);
   const [autoNotice, setAutoNotice] = useState<string | null>(null);
-  const [sideTab, setSideTab] = useState<'explorer' | 'gaps'>('explorer');
+  const [sideTab, setSideTab] = useState<'explorer' | 'tree' | 'gaps'>('explorer');
   const [showPgn, setShowPgn] = useState(false);
+  const [showStarters, setShowStarters] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState<Color>('white');
@@ -433,6 +436,9 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
           <button type="button" onClick={() => setShowBuilder((v) => !v)}>
             Auto-build variations
           </button>
+          <button type="button" onClick={() => setShowStarters(true)}>
+            Starter packs
+          </button>
           <button type="button" onClick={() => setShowPgn(true)}>
             Import / Export PGN
           </button>
@@ -707,6 +713,15 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
               <button
                 type="button"
                 role="tab"
+                aria-selected={sideTab === 'tree'}
+                className={sideTab === 'tree' ? 'active' : ''}
+                onClick={() => setSideTab('tree')}
+              >
+                Tree
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={sideTab === 'gaps'}
                 className={sideTab === 'gaps' ? 'active' : ''}
                 onClick={() => setSideTab('gaps')}
@@ -726,6 +741,16 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
                   pickHint={(m) => `Add ${m.san} to repertoire`}
                 />
               </div>
+            ) : sideTab === 'tree' ? (
+              <MoveTree
+                repertoire={activeRep}
+                currentMoves={moves}
+                onSelectPath={(path) => {
+                  setMoves(path);
+                  setSelectedSquare(null);
+                  setAutoNotice(null);
+                }}
+              />
             ) : (
               <div className="rep-gaps-list">
                 {gaps.length === 0 ? (
@@ -773,6 +798,21 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
           repertoire={activeRep}
           onImport={(updated) => updateActiveRep(() => updated)}
           onClose={() => setShowPgn(false)}
+        />
+      )}
+
+      {showStarters && (
+        <StarterTemplatesModal
+          onSelectTemplate={(rep) => {
+            setRepertoires((prev) => [...prev, rep]);
+            setActiveId(rep.id);
+            setMoves([]);
+            setFlipped(false);
+            setSelectedSquare(null);
+            setAutoNotice(`Added starter pack "${rep.name}"`);
+            setShowStarters(false);
+          }}
+          onClose={() => setShowStarters(false)}
         />
       )}
     </div>

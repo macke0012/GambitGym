@@ -5,7 +5,7 @@ import { completeLoginFromUrl } from './lib/lichess-auth';
 import { isCloudConfigured, loadCloudSession, scheduleCloudSync, syncWithCloud } from './lib/cloud-sync';
 import { loadRepertoires, subscribeRepertoires } from './lib/repertoire';
 import { subscribeStudyProgress } from './lib/study-progress';
-import { getDueCards, loadSrsCards, syncCardsFromRepertoires } from './lib/srs';
+import { getDueCards, loadSrsCards, subscribeSrs, syncCardsFromRepertoires } from './lib/srs';
 import LandingPage from './components/LandingPage';
 import AboutPage from './components/AboutPage';
 import OpeningBrowser from './components/OpeningBrowser';
@@ -42,21 +42,32 @@ export default function App() {
     if (isCloudConfigured() && loadCloudSession()) {
       syncWithCloud().catch(() => {});
     }
+    let disposed = false;
     const refreshDue = () => {
       const synced = syncCardsFromRepertoires(loadRepertoires());
-      setDueCount(getDueCards(synced).length);
+      if (!disposed) setDueCount(getDueCards(synced).length);
     };
     const unsubRep = subscribeRepertoires(() => {
-      refreshDue();
+      queueMicrotask(refreshDue);
       scheduleCloudSync();
     });
     const unsubProg = subscribeStudyProgress(() => {
-      setDueCount(getDueCards(loadSrsCards()).length);
+      queueMicrotask(() => {
+        if (!disposed) setDueCount(getDueCards(loadSrsCards()).length);
+      });
+      scheduleCloudSync();
+    });
+    const unsubSrs = subscribeSrs(() => {
+      queueMicrotask(() => {
+        if (!disposed) setDueCount(getDueCards(loadSrsCards()).length);
+      });
       scheduleCloudSync();
     });
     return () => {
+      disposed = true;
       unsubRep();
       unsubProg();
+      unsubSrs();
     };
   }, []);
 

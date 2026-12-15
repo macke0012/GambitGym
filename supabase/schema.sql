@@ -7,8 +7,16 @@ create table if not exists public.user_sync (
   progress jsonb not null default '{}'::jsonb,
   settings jsonb,
   game_accounts jsonb,
+  srs_cards jsonb not null default '{}'::jsonb,
+  review_log jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+alter table public.user_sync
+  add column if not exists srs_cards jsonb not null default '{}'::jsonb;
+
+alter table public.user_sync
+  add column if not exists review_log jsonb not null default '{}'::jsonb;
 
 alter table public.user_sync enable row level security;
 

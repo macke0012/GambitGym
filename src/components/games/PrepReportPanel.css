@@ -1,0 +1,241 @@
+.prp-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.prp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.prp-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.prp-title-group h2 {
+  font-size: 16px;
+}
+
+.prp-total {
+  font-size: 13px;
+}
+
+.prp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.prp-chip strong {
+  font-weight: 700;
+}
+
+.prp-chip.is-on-book {
+  background: var(--accent-soft);
+  color: var(--good);
+}
+
+.prp-chip.is-opponent-novelty {
+  background: rgba(183, 121, 31, 0.16);
+  color: var(--warn);
+}
+
+.prp-chip.is-user-deviated {
+  background: rgba(192, 57, 43, 0.14);
+  color: var(--bad);
+}
+
+.prp-chip.is-no-repertoire {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.prp-empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.prp-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.prp-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.prp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prp-section-head h3 {
+  font-size: 14px;
+}
+
+.prp-add-all {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  font-weight: 600;
+}
+
+.prp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.prp-row-inspect {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 4px;
+}
+
+.prp-row-inspect:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.prp-line {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.prp-row-inspect:hover:not(:disabled) .prp-line {
+  color: var(--accent);
+}
+
+.prp-row-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.prp-dev-text {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.prp-san {
+  font-weight: 600;
+}
+
+.prp-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.prp-count {
+  font-weight: 600;
+}
+
+.prp-rep {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.prp-add-btn,
+.prp-inspect-btn {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  font-weight: 600;
+}
+
+.prp-show-all {
+  align-self: flex-start;
+  font-size: 12.5px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 480px) {
+  .prp-panel {
+    padding: 12px;
+  }
+
+  .prp-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prp-section-head .prp-add-all {
+    width: 100%;
+  }
+
+  .prp-row {
+    flex-wrap: wrap;
+  }
+
+  .prp-add-btn,
+  .prp-inspect-btn {
+    margin-left: auto;
+  }
+
+  .prp-rep {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

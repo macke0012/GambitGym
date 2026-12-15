@@ -9,11 +9,15 @@ import {
   getStreakDays,
   loadReviewLog,
   loadSrsCards,
+  mergeReviewLogs,
+  mergeSrsCards,
   previewIntervals,
   reviewSrsCard,
+  saveReviewLog,
   saveSrsCards,
   SRS_CARDS_KEY,
   SRS_LOG_KEY,
+  subscribeSrs,
   syncCardsFromRepertoires,
 } from './srs';
 
@@ -78,6 +82,177 @@ describe('srs storage helpers', () => {
     expect(loadSrsCards()).toEqual({});
     expect(loadReviewLog()).toEqual({});
     expect(() => saveSrsCards({})).not.toThrow();
+    expect(() => saveReviewLog({})).not.toThrow();
+  });
+});
+
+describe('subscribeSrs', () => {
+  it('notifies subscribers on saveSrsCards and saveReviewLog until unsubscribed', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeSrs(listener);
+
+    saveSrsCards({});
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    saveReviewLog({ '2026-12-15': 2 });
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(loadReviewLog()).toEqual({ '2026-12-15': 2 });
+
+    unsubscribe();
+    saveSrsCards({});
+    saveReviewLog({ '2026-12-15': 3 });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not notify when localStorage is unavailable or throws', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeSrs(listener);
+
+    vi.unstubAllGlobals();
+    vi.stubGlobal('localStorage', undefined);
+    saveSrsCards({});
+    saveReviewLog({});
+    expect(listener).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => {},
+    });
+    saveSrsCards({});
+    saveReviewLog({});
+    expect(listener).not.toHaveBeenCalled();
+
+    unsubscribe();
+  });
+});
+
+describe('mergeSrsCards', () => {
+  function makeCard(
+    id: string,
+    overrides: Partial<SrsCardRecord> = {},
+  ): SrsCardRecord {
+    return {
+      id,
+      repertoireId: 'rep-1',
+      repertoireName: 'White',
+      color: 'white',
+      epd: START_EPD,
+      san: 'e4',
+      setupMoves: [],
+      due: 1000,
+      stability: 1,
+      difficulty: 5,
+      elapsedDays: 0,
+      scheduledDays: 0,
+      reps: 0,
+      lapses: 0,
+      state: 0,
+      ...overrides,
+    };
+  }
+
+  it('unions disjoint keys and resolves conflicts by reps, lastReview, then stability', () => {
+    const localOnly = makeCard('local-only', { reps: 1 });
+    const remoteOnly = makeCard('remote-only', { reps: 2 });
+
+    // Higher reps wins regardless of side
+    const moreRepsLocal = makeCard('more-reps-local', { reps: 4, lastReview: 100, stability: 2 });
+    const moreRepsLocalOther = makeCard('more-reps-local', { reps: 2, lastReview: 500, stability: 9 });
+
+    const moreRepsRemote = makeCard('more-reps-remote', { reps: 1, lastReview: 500, stability: 9 });
+    const moreRepsRemoteWinner = makeCard('more-reps-remote', { reps: 3, lastReview: 100, stability: 1 });
+
+    // Equal reps: later lastReview wins (defined beats undefined)
+    const eqRepsLocalOld = makeCard('eq-reps-last-review', { reps: 2, lastReview: 200, stability: 10 });
+    const eqRepsRemoteNew = makeCard('eq-reps-last-review', { reps: 2, lastReview: 400, stability: 3 });
+
+    const eqRepsNoLast = makeCard('eq-reps-undef-last', { reps: 1, stability: 5 });
+    const eqRepsWithLast = makeCard('eq-reps-undef-last', { reps: 1, lastReview: 100, stability: 1 });
+
+    // Equal reps & lastReview: higher stability wins
+    const eqLastLowStab = makeCard('eq-last-stability', { reps: 2, lastReview: 300, stability: 4.5 });
+    const eqLastHighStab = makeCard('eq-last-stability', { reps: 2, lastReview: 300, stability: 8.2 });
+
+    // Exact tie on reps, lastReview, stability keeps local record
+    const tieLocal = makeCard('tie', { reps: 2, lastReview: 300, stability: 5, repertoireName: 'Local' });
+    const tieRemote = makeCard('tie', { reps: 2, lastReview: 300, stability: 5, repertoireName: 'Remote' });
+
+    const local: Record<string, SrsCardRecord> = {
+      'local-only': localOnly,
+      'more-reps-local': moreRepsLocal,
+      'more-reps-remote': moreRepsRemote,
+      'eq-reps-last-review': eqRepsLocalOld,
+      'eq-reps-undef-last': eqRepsNoLast,
+      'eq-last-stability': eqLastLowStab,
+      tie: tieLocal,
+    };
+
+    const remote: Record<string, SrsCardRecord> = {
+      'remote-only': remoteOnly,
+      'more-reps-local': moreRepsLocalOther,
+      'more-reps-remote': moreRepsRemoteWinner,
+      'eq-reps-last-review': eqRepsRemoteNew,
+      'eq-reps-undef-last': eqRepsWithLast,
+      'eq-last-stability': eqLastHighStab,
+      tie: tieRemote,
+    };
+
+    const merged = mergeSrsCards(local, remote);
+
+    expect(Object.keys(merged).sort()).toEqual([
+      'eq-last-stability',
+      'eq-reps-last-review',
+      'eq-reps-undef-last',
+      'local-only',
+      'more-reps-local',
+      'more-reps-remote',
+      'remote-only',
+      'tie',
+    ]);
+    expect(merged['local-only']).toEqual(localOnly);
+    expect(merged['remote-only']).toEqual(remoteOnly);
+    expect(merged['more-reps-local']).toEqual(moreRepsLocal);
+    expect(merged['more-reps-remote']).toEqual(moreRepsRemoteWinner);
+    expect(merged['eq-reps-last-review']).toEqual(eqRepsRemoteNew);
+    expect(merged['eq-reps-undef-last']).toEqual(eqRepsWithLast);
+    expect(merged['eq-last-stability']).toEqual(eqLastHighStab);
+    expect(merged.tie).toEqual(tieLocal);
+  });
+});
+
+describe('mergeReviewLogs', () => {
+  it('unions date keys and takes the max review count per date', () => {
+    const local = {
+      '2026-12-10': 4,
+      '2026-12-11': 2,
+      '2026-12-12': 7,
+    };
+    const remote = {
+      '2026-12-11': 5,
+      '2026-12-12': 3,
+      '2026-12-13': 9,
+    };
+
+    expect(mergeReviewLogs(local, remote)).toEqual({
+      '2026-12-10': 4,
+      '2026-12-11': 5,
+      '2026-12-12': 7,
+      '2026-12-13': 9,
+    });
+    expect(local).toEqual({
+      '2026-12-10': 4,
+      '2026-12-11': 2,
+      '2026-12-12': 7,
+    });
+    expect(remote).toEqual({
+      '2026-12-11': 5,
+      '2026-12-12': 3,
+      '2026-12-13': 9,
+    });
   });
 });
 
