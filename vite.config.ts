@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'GambitGym — Chess Opening Trainer',
         short_name: 'GambitGym',
         description: 'Learn chess openings by playing real variations',
-        theme_color: '#2f6f4f',
-        background_color: '#f6f5f2',
+        theme_color: '#0c0f16',
+        background_color: '#0c0f16',
         display: 'standalone',
         icons: [
           {
