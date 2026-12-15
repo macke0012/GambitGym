@@ -2,9 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(6, 8, 13, 0.7);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(12, 11, 10, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,23 +14,23 @@
   width: 100%;
   max-width: 460px;
   background: var(--surface);
-  border: 1px solid var(--border-strong, var(--border));
-  border-top: 4px solid var(--accent);
-  border-radius: calc(var(--radius) + 4px);
+  border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 55%, var(--border));
+  border-radius: var(--radius);
   padding: 20px 22px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: gg-fade-slide 220ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  animation: gg-fade-slide 220ms var(--ease-spring);
 }
 
+/* Tone colours the outline and the tag (no stripe on one side). */
 .am-card.is-info {
-  border-top-color: var(--tier-great, #818cf8);
+  --tone: var(--tier-great);
 }
 
 .am-card.is-warning {
-  border-top-color: var(--warn);
+  --tone: var(--warn);
 }
 
 .am-top {
@@ -43,33 +41,32 @@
 }
 
 .am-pill {
-  font-size: 11px;
+  font-family: var(--cond);
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  letter-spacing: 0.06em;
+  padding: 3px 8px 2px;
+  border-radius: 3px;
+  background: var(--house);
+  color: var(--led);
 }
 
 .am-pill.is-info {
-  background: color-mix(in srgb, var(--tier-great, #818cf8) 16%, transparent);
-  color: var(--tier-great, #818cf8);
+  color: var(--tier-great);
 }
 
 .am-pill.is-warning {
-  background: color-mix(in srgb, var(--warn) 18%, transparent);
-  color: var(--warn);
+  color: var(--led);
 }
 
 .am-close {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 20px;
-  line-height: 1;
-  padding: 2px 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
 }
 
 .am-card h2 {

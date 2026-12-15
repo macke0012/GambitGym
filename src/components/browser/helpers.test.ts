@@ -5,6 +5,7 @@ import {
   buildPreviewLine,
   defaultColorFor,
   formatEcoRange,
+  formatLineMoves,
   groupByFamily,
   moveLabel,
   moveSquares,
@@ -192,5 +193,21 @@ describe('moves from the shown position', () => {
     expect(openingAfterMove({ byEpd }, italianFen, italian.moves, 'Nf6')?.id).toBe(books[2].id);
     expect(openingAfterMove({ byEpd }, italianFen, italian.moves, 'h6')).toBeUndefined();
     expect(openingAfterMove({ byEpd }, italianFen, italian.moves, 'Qxh7')).toBeUndefined();
+  });
+});
+
+describe('formatLineMoves', () => {
+  const french = ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Nf6', 'e5', 'Nfd7', 'f4', 'c5'];
+
+  it('numbers the moves from where the line leaves the opening', () => {
+    expect(formatLineMoves(french, 6)).toBe('4.e5 Nfd7 5.f4 c5');
+  });
+
+  it('marks a line that starts with a Black move', () => {
+    expect(formatLineMoves(french, 7)).toBe('4…Nfd7 5.f4 c5');
+  });
+
+  it('is empty when nothing follows the opening', () => {
+    expect(formatLineMoves(french, french.length)).toBe('');
   });
 });

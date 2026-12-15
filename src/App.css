@@ -1,91 +1,121 @@
 .app { display: flex; flex-direction: column; min-height: 100vh; }
 
+/* The scoreboard housing: dark in both themes, so the header uses the --house tokens. */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 40;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-glass, var(--surface));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  gap: 0 14px;
+  min-height: 56px;
+  padding: 0 18px 0 0;
+  border-bottom: 1px solid var(--house-line);
+  background: var(--house);
+  color: var(--house-text);
 }
 
 .app-title {
   border: none;
-  background: none;
-  padding: 0;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  border-radius: 0;
+  background: var(--house-2);
+  color: var(--house-text);
+  padding: 0 22px;
+  font-family: var(--cond);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   white-space: nowrap;
 }
 .app-title:hover:not(:disabled) {
   border-color: transparent;
-  color: var(--accent);
+  color: var(--house-text);
 }
-.app-title span { font-size: 22px; color: var(--accent); }
+.app-title:hover:not(:disabled) span { color: var(--led); }
+.app-title span { font-size: 24px; color: var(--accent); font-family: var(--sans); transition: color 150ms ease; }
+:root[data-theme='light'] .app-title span { color: #d4a764; }
 
-.app-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+.app-nav { display: flex; align-items: stretch; flex-wrap: wrap; gap: 0; }
 .app-nav button {
-  border: 1px solid transparent;
+  border: none;
+  border-radius: 0;
   background: transparent;
-  padding: 5px 10px;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-radius: var(--radius);
+  padding: 0 14px;
+  font-family: var(--cond);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--house-muted);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  box-shadow: inset 0 -3px 0 transparent;
+  transition: color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
-.app-nav button:hover {
-  color: var(--text);
-  background: var(--surface-2);
-  border-color: transparent;
+.app-nav button:hover:not(:disabled) {
+  color: var(--house-text);
+  background: var(--house-2);
 }
+.app-nav button:active:not(:disabled) { transform: none; }
 .app-nav button.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--house-text);
+  box-shadow: inset 0 -3px 0 var(--led);
 }
+.app-nav button:focus-visible { outline-offset: -3px; }
+/* Due cards: lit on the scoreboard. */
 .app-nav-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  line-height: 1.3;
+  font-family: var(--led-font);
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--led);
+  padding: 2px 5px 1px;
+  border-radius: 3px;
+  background: #000;
+  border: 1px solid var(--house-line);
 }
-.app-count { font-size: 13px; white-space: nowrap; }
-.app-header-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.app-count { align-self: center; font-size: 13px; white-space: nowrap; color: var(--house-muted); }
+.app-header-end { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+/* Header controls sit on the housing; their popovers keep the page theme. */
+.app-header-end > button,
+.app-header-end .acm-trigger,
+.app-header-end .exm-trigger {
+  background: var(--house-2);
+  color: var(--house-text);
+  border-color: var(--house-line);
+}
+.app-header-end > button:hover:not(:disabled),
+.app-header-end .acm-trigger:hover:not(:disabled),
+.app-header-end .exm-trigger:hover:not(:disabled) {
+  border-color: var(--led);
+}
 
 .app-theme-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 31px;
-  height: 31px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: var(--radius);
-  color: var(--text-muted);
 }
-.app-theme-btn:hover:not(:disabled) {
-  color: var(--accent);
+.app-header-end > .app-theme-btn { color: var(--house-muted); }
+.app-header-end > .app-theme-btn:hover:not(:disabled) {
+  color: var(--led);
 }
 
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 1220px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -119,29 +149,37 @@
 
 @media (max-width: 820px) {
   .app-header {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 0 10px 0 0;
+    gap: 0 6px;
   }
   .app-title {
-    font-size: 15.5px;
+    font-size: 16px;
     gap: 6px;
+    padding: 0 12px;
+    min-height: 48px;
   }
   .app-title span {
     font-size: 19px;
   }
   .app-header-end {
-    gap: 6px;
+    gap: 5px;
+    padding: 8px 0;
   }
   .app-nav {
     order: 3;
     width: 100%;
-    gap: 3px;
-    padding-top: 6px;
-    border-top: 1px solid var(--border);
+    gap: 0;
+    border-top: 1px solid var(--house-line);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 82%, transparent);
+    padding-right: 56px; /* lets the last tab scroll clear of the fade */
   }
+  .app-nav::-webkit-scrollbar { display: none; }
   .app-nav button {
-    font-size: 13px;
-    padding: 4px 8px;
+    font-size: 14px;
+    padding: 10px 10px;
   }
   .app-main {
     padding: 12px;

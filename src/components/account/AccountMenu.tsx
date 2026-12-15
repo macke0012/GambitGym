@@ -187,8 +187,16 @@ export default function AccountMenu() {
           <div className="acm-section">
             <div className="acm-head">
               <strong>Saved locally</strong>
-              <span className="muted">
-                {summary.studies} {summary.studies === 1 ? 'study' : 'studies'} · {summary.mastered} mastered
+              <span
+                className="acm-counts"
+                aria-label={`${summary.studies} ${summary.studies === 1 ? 'study' : 'studies'}, ${summary.mastered} mastered`}
+              >
+                <span aria-hidden>
+                  <span className="led">{summary.studies}</span> {summary.studies === 1 ? 'study' : 'studies'}
+                </span>
+                <span aria-hidden>
+                  <span className="led is-good">{summary.mastered}</span> mastered
+                </span>
               </span>
             </div>
             <p className="muted acm-note">

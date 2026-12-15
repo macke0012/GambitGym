@@ -33,6 +33,7 @@ import { GameAuditCard } from './GameAuditCard';
 import { GameReviewPanel, type LinePreviewState, type RetryMoveState } from './GameReviewPanel';
 import { PrepReportPanel } from './PrepReportPanel';
 import './RecentGamesView.css';
+import StepIcon from '../StepIcon';
 
 export interface RecentGamesViewProps {
   index: OpeningIndex;
@@ -45,10 +46,10 @@ const LIGHT_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-light)' };
 const DARK_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-dark)' };
 const LIGHT_NOTATION: CSSProperties = { color: 'var(--sq-dark)', fontWeight: 600 };
 const DARK_NOTATION: CSSProperties = { color: 'var(--sq-light)', fontWeight: 600 };
-const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(224, 168, 74, 0.38)' };
-const GOOD_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(42, 157, 106, 0.34)' };
-const WARN_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(224, 168, 74, 0.44)' };
-const BAD_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(192, 57, 43, 0.38)' };
+const LAST_MOVE: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--led) 46%, transparent)' };
+const GOOD_MOVE_SQ: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--good) 36%, transparent)' };
+const WARN_MOVE_SQ: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--warn) 44%, transparent)' };
+const BAD_MOVE_SQ: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--bad) 40%, transparent)' };
 const BOARD_STYLE: CSSProperties = { borderRadius: 6, boxShadow: 'var(--shadow)' };
 
 function formatRelativeDate(epochMs: number): string {
@@ -785,18 +786,21 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
             <section className="rg-detail" aria-label="Selected game opening">
               <div className="rg-detail-head">
                 <div>
-                  <div className="rg-detail-eyebrow muted">
-                    {selectedGame.platform === 'lichess' ? 'Lichess' : 'Chess.com'} ·{' '}
-                    {selectedGame.userColor === 'white' ? 'Played White' : 'Played Black'} · {selectedGame.speed}
-                  </div>
                   <h2>
                     {selectedGame.opening
                       ? `${selectedGame.opening.eco} ${selectedGame.opening.name}`
                       : selectedGame.fallbackOpeningName ?? 'Opening from game'}
                   </h2>
+                  <p className="rg-detail-sub muted">
+                    {selectedGame.platform === 'lichess' ? 'Lichess' : 'Chess.com'} ·{' '}
+                    {selectedGame.userColor === 'white' ? 'Played White' : 'Played Black'} · {selectedGame.speed}
+                  </p>
                 </div>
                 <a className="rg-ext-link" href={selectedGame.url} target="_blank" rel="noreferrer">
-                  View game ↗
+                  View game
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M4 2h6v6M10 2 3 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </a>
               </div>
 
@@ -808,7 +812,7 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                         <div className="rg-eval-white" style={{ width: `${boardEvalPct}%` }} />
                         <span className="rg-eval-mid" aria-hidden />
                       </div>
-                      <span className="rg-eval-val mono">{boardEvalText}</span>
+                      <span className="rg-eval-val led">{boardEvalText}</span>
                     </div>
                   )}
                   <div className="rg-board-wrap">
@@ -828,11 +832,11 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                     )}
                   </div>
                   <div className="rg-stepper">
-                    <button type="button" onClick={() => goTo(0)} disabled={ply === 0} title="Start">
-                      ⏮︎
+                    <button type="button" onClick={() => goTo(0)} disabled={ply === 0} title="Start" aria-label="Start position">
+                      <StepIcon kind="first" />
                     </button>
-                    <button type="button" onClick={() => goTo(ply - 1)} disabled={ply === 0} title="Previous">
-                      ◀︎
+                    <button type="button" onClick={() => goTo(ply - 1)} disabled={ply === 0} title="Previous" aria-label="Previous move">
+                      <StepIcon kind="prev" />
                     </button>
                     <span className="muted rg-ply-label">
                       Move {Math.ceil(ply / 2)} · {ply}/{selectedGame.moves.length}
@@ -842,8 +846,9 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                       onClick={() => goTo(ply + 1)}
                       disabled={ply >= selectedGame.moves.length}
                       title="Next"
+                      aria-label="Next move"
                     >
-                      ▶︎
+                      <StepIcon kind="next" />
                     </button>
                     {bookEndPly > 0 && (
                       <button

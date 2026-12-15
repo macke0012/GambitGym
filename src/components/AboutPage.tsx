@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { AppSection } from './LandingPage';
 import './AboutPage.css';
+import { ArrowRightIcon, ExternalIcon } from './Icons';
 
 export interface AboutPageProps {
   onNavigate: (section: AppSection | 'home') => void;
@@ -63,7 +64,7 @@ const FEATURES: readonly FeatureGuideItem[] = [
     section: 'games',
     badge: 'Analyze',
     title: 'My Games, Prep Audit & Game Review',
-    what: 'Loads recent games from Lichess or Chess.com (or any pasted PGN), audits where prep ended, and runs a local Stockfish MultiPV Game Review with accuracy rings, eval chart, corner tier badges (!!, !, ★, ?!, ?, ✕, ??), and concrete tactical explanations.',
+    what: 'Loads recent games from Lichess or Chess.com (or any pasted PGN), audits where prep ended, and runs a local Stockfish MultiPV Game Review with accuracy for both sides, eval chart, corner tier badges (!!, !, ★, ?!, ?, ✕, ??), and concrete tactical explanations.',
     how: 'Load games or paste a PGN, click Review game, step with ←/→ keys to read why mistakes happened (forks, pins, mates, hanging pieces), preview refutations, or click Retry move on board.',
     why: 'Connects study directly to your real results and explains the concrete reason behind each mistake rather than showing a bare label.',
     ctaLabel: 'Open My Games',
@@ -154,7 +155,6 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
   return (
     <div className="ab">
       <section className="ab-hero">
-        <div className="ab-eyebrow">About GambitGym</div>
         <h1>A free, open-source alternative for repping chess openings.</h1>
         <p className="ab-lead">
           I created <strong>GambitGym</strong> because I couldn’t find a nice free alternative to sites like{' '}
@@ -183,8 +183,8 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
             {FEATURES.map((item) => (
               <article key={item.id} className="ab-feature-card">
                 <div className="ab-feature-top">
-                  <span className="ab-badge">{item.badge}</span>
                   <h3>{item.title}</h3>
+                  <span className="ab-badge">{item.badge}</span>
                 </div>
 
                 <dl className="ab-dl">
@@ -209,7 +209,7 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
                     onClick={() => onNavigate(item.section!)}
                     tabIndex={openSections.has('features') ? 0 : -1}
                   >
-                    {item.ctaLabel} →
+                    {item.ctaLabel} <ArrowRightIcon />
                   </button>
                 )}
               </article>
@@ -299,7 +299,7 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
                   className="ab-gh-link"
                   tabIndex={openSections.has('story') ? 0 : -1}
                 >
-                  View &amp; contribute on GitHub ↗
+                  View &amp; contribute on GitHub <ExternalIcon />
                 </a>
               </p>
             </article>

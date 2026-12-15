@@ -47,6 +47,14 @@
   line-height: 1;
 }
 
+.rep-tree-toggle svg {
+  transition: transform 150ms ease;
+}
+
+.rep-tree-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
 .rep-tree-toggle:hover {
   background: var(--surface-2);
   color: var(--text);
@@ -78,9 +86,9 @@
 }
 
 .rep-tree-move.current {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--house);
+  color: var(--led);
+  border-color: var(--house-line);
 }
 
 .rep-tree-num {
@@ -90,7 +98,7 @@
 }
 
 .rep-tree-move.current .rep-tree-num {
-  color: var(--accent);
+  color: var(--house-muted);
 }
 
 .rep-tree-san {
@@ -116,8 +124,7 @@
 }
 
 .rep-tree-note {
-  font-size: 12px;
-  opacity: 0.9;
+  color: var(--accent);
 }
 
 .rep-tree-truncated {

@@ -8,28 +8,22 @@
 }
 
 .ab-hero {
-  background:
-    radial-gradient(circle at 85% 20%, var(--accent-soft), transparent 55%),
-    var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: calc(var(--radius) + 2px);
-  padding: 28px;
+  border-radius: var(--radius);
+  padding: 32px;
   box-shadow: var(--shadow);
 }
 
-.ab-eyebrow {
-  font-size: 12.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent);
-  margin-bottom: 10px;
-}
-
 .ab-hero h1 {
-  font-size: clamp(22px, 3.2vw, 32px);
-  line-height: 1.18;
-  margin-bottom: 12px;
+  font-family: var(--cond);
+  font-size: clamp(28px, 3.8vw, 42px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  margin-bottom: 14px;
 }
 
 .ab-lead {
@@ -111,6 +105,7 @@
 
 .ab-acc-title-row h2 {
   font-size: 17px;
+  font-weight: 700;
   margin: 0;
 }
 
@@ -124,7 +119,7 @@
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -132,7 +127,7 @@
   align-items: center;
   justify-content: center;
   transition:
-    transform 240ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 240ms var(--ease-spring),
     color 160ms ease,
     border-color 160ms ease,
     background-color 160ms ease;
@@ -187,24 +182,28 @@
 
 .ab-feature-top {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .ab-feature-top h3 {
-  font-size: 15.5px;
+  font-size: 16px;
 }
 
+/* Category tags sit beside or after their heading, as scoreboard chips. */
 .ab-badge {
-  font-size: 11px;
+  flex: none;
+  font-family: var(--cond);
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  letter-spacing: 0.06em;
+  padding: 3px 8px 2px;
+  border-radius: 3px;
+  background: var(--house);
+  color: var(--led);
 }
 
 .ab-dl {
@@ -216,10 +215,11 @@
 }
 
 .ab-dl dt {
-  font-size: 11px;
+  font-family: var(--cond);
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   color: var(--text);
   margin-bottom: 2px;
 }
@@ -232,9 +232,14 @@
 .ab-feature-cta {
   margin-top: auto;
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  padding: 5px 11px;
+  padding: 6px 11px;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 
 .ab-privacy-grid {
@@ -243,10 +248,10 @@
   gap: 14px;
 }
 
+/* Full outline in the card's colour (no top stripe). */
 .ab-privacy-card {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-top: 3px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
   display: flex;
@@ -255,35 +260,42 @@
 }
 
 .ab-privacy-card.is-yes {
-  border-top-color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 50%, var(--border));
+  background: color-mix(in srgb, var(--good) 6%, var(--surface-2));
 }
 
 .ab-privacy-card.is-no {
-  border-top-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
 }
 
-.ab-privacy-card h3 {
-  font-size: 15.5px;
+.ab-privacy-card h3,
+.ab-card h3 {
+  font-family: var(--cond);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
+/* Story, contributions and stack: one ruled panel, columns split by hairlines. */
 .ab-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.ab-card {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px;
+}
+
+.ab-card {
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ab-card h3 {
-  font-size: 15.5px;
+.ab-card + .ab-card {
+  border-left: 1px solid var(--border);
 }
 
 .ab-card p {
@@ -292,6 +304,9 @@
 }
 
 .ab-gh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
@@ -336,6 +351,11 @@
   .ab-privacy-grid,
   .ab-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ab-card + .ab-card {
+    border-left: 0;
+    border-top: 1px solid var(--border);
   }
 }
 

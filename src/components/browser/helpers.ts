@@ -270,3 +270,14 @@ export function openingAfterMove(
   const played = playFrom(fen, san);
   return played ? pickContinuationTarget(index.byEpd.get(played.epd), lineMoves, played.san) : undefined;
 }
+
+/** "4.e5 Nfd7 5.f4" from the ply where a repertoire line branches off its opening. */
+export function formatLineMoves(moves: readonly string[], startPly: number): string {
+  const parts: string[] = [];
+  for (let ply = startPly; ply < moves.length; ply++) {
+    const no = Math.floor(ply / 2) + 1;
+    if (ply % 2 === 0) parts.push(`${no}.${moves[ply]}`);
+    else parts.push(ply === startPly ? `${no}…${moves[ply]}` : moves[ply]);
+  }
+  return parts.join(' ');
+}

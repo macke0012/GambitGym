@@ -2,11 +2,11 @@
 
 .epv {
   --epv-best-arrow: var(--good);
-  --epv-last-move: rgba(255, 221, 0, 0.32);
-  --epv-selected: rgba(255, 221, 0, 0.5);
-  --epv-target: rgba(0, 0, 0, 0.18);
+  --epv-last-move: color-mix(in srgb, var(--led) 46%, transparent);
+  --epv-selected: color-mix(in srgb, var(--led) 62%, transparent);
+  --epv-target: rgba(12, 11, 10, 0.2);
   --epv-drop: rgba(255, 255, 255, 0.75);
-  --epv-mistake-sq: rgba(192, 57, 43, 0.42);
+  --epv-mistake-sq: color-mix(in srgb, var(--bad) 42%, transparent);
 
   display: flex;
   flex-direction: column;
@@ -76,10 +76,13 @@
 }
 
 .epv-punish-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 9px;
-  border-radius: 999px;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 9px 3px;
+  border-radius: 3px;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
@@ -141,27 +144,48 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 3px 8px 2px;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--text-muted);
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: 3px;
+}
+
+/* The engine's level, lit on the scoreboard. */
+.epv-tag.is-engine {
+  background: var(--house);
+  color: var(--house-muted);
+  padding-top: 2px;
+  padding-bottom: 1px;
+}
+
+.epv-tag.is-engine .led {
+  font-size: 18px;
+  line-height: 1;
 }
 
 .epv-eco {
   margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 1px 7px;
-  border-radius: 4px;
+  font: 900 18px/1 var(--led-font);
+  letter-spacing: 0.06em;
+  color: var(--led);
+  background: var(--house);
+  border: 1px solid var(--house-line);
+  padding: 4px 6px 3px;
+  border-radius: 3px;
 }
 
 .epv-opening-name {
-  font-size: 18px;
-  font-weight: 650;
+  font-family: var(--cond);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
 }
 
 .epv-swatch {
@@ -174,13 +198,14 @@
 }
 
 .epv-swatch.is-white {
-  background: #fff;
+  background: var(--bone);
 }
 
 .epv-swatch.is-black {
-  background: #222;
+  background: var(--house);
 }
 
+/* Status: a full outline in the tone's colour (no side stripe). */
 .epv-status {
   display: flex;
   align-items: center;
@@ -190,18 +215,18 @@
   font-weight: 600;
   border-radius: var(--radius);
   background: var(--surface-2);
-  border-left: 3px solid var(--border);
+  border: 1px solid var(--border);
 }
 
 .epv-status.tone-good {
   color: var(--good);
-  border-left-color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 50%, var(--border));
   background: color-mix(in srgb, var(--good) 10%, transparent);
 }
 
 .epv-status.tone-bad {
   color: var(--bad);
-  border-left-color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--border));
   background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
@@ -211,7 +236,7 @@
 }
 
 .epv-status.tone-neutral {
-  border-left-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
 }
 
 /* ---- Mistake alert card ----------------------------------------------------------------- */
@@ -257,8 +282,8 @@
   padding: 6px 0;
   max-height: 240px;
   overflow-y: auto;
-  font-family: var(--mono);
   font-size: 14px;
+  font-weight: 600;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
@@ -290,8 +315,9 @@
 }
 
 .epv-move.is-last {
-  background: var(--accent-soft);
-  font-weight: 600;
+  background: var(--house);
+  color: var(--led);
+  font-weight: 700;
 }
 
 /* ---- Actions ---------------------------------------------------------------------------- */

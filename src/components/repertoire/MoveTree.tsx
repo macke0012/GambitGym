@@ -3,6 +3,7 @@ import type { Color, Repertoire, RepertoireNode } from '../../types';
 import { START_EPD } from '../../lib/chess-utils';
 import { turnOfEpd } from '../../lib/repertoire';
 import './MoveTree.css';
+import { CaretIcon, NoteIcon } from '../Icons';
 
 export interface MoveTreeProps {
   repertoire: Repertoire;
@@ -137,7 +138,7 @@ export default function MoveTree({ repertoire, currentMoves, onSelectPath }: Mov
                     aria-label={isCollapsed ? `Expand ${item.san}` : `Collapse ${item.san}`}
                     onClick={() => toggleCollapse(collapseId)}
                   >
-                    {isCollapsed ? '▸' : '▾'}
+                    <CaretIcon />
                   </button>
                 ) : (
                   <span className="rep-tree-spacer" aria-hidden="true" />
@@ -158,7 +159,7 @@ export default function MoveTree({ repertoire, currentMoves, onSelectPath }: Mov
                   )}
                   {item.note && (
                     <span className="rep-tree-badge rep-tree-note" title={item.note} aria-label="Position note">
-                      📝
+                      <NoteIcon />
                     </span>
                   )}
                 </button>

@@ -327,7 +327,7 @@ function ActiveReviewCard({
           <div className="rv-opening">
             {opening ? (
               <>
-                <span className="rv-eco mono">{opening.eco}</span>
+                <span className="rv-eco">{opening.eco}</span>
                 <span>{opening.name}</span>
               </>
             ) : (
@@ -337,7 +337,7 @@ function ActiveReviewCard({
 
           <div className="rv-setup-box">
             <span className="rv-setup-label muted">Line</span>
-            <span className="mono">{setupNotation}</span>
+            <span className="rv-setup-moves">{setupNotation}</span>
           </div>
 
           {feedback ? (
@@ -540,21 +540,26 @@ export default function ReviewView({ index, onOpenRepertoire }: ReviewViewProps)
       </div>
 
       <div className="rv-summary" aria-label="Review summary">
-        <div className="rv-stat">
-          <span className="rv-stat-label muted">Due today</span>
-          <strong className="rv-stat-value">{dueCards.length}</strong>
+        <div className="rv-stat is-due">
+          <span className="rv-stat-label cond">Due today</span>
+          <strong key={dueCards.length} className="rv-stat-value led led-on">
+            {dueCards.length}
+          </strong>
         </div>
         <div className="rv-stat">
-          <span className="rv-stat-label muted">Total cards</span>
-          <strong className="rv-stat-value">{allCards.length}</strong>
+          <span className="rv-stat-label cond">Total cards</span>
+          <strong className="rv-stat-value led">{allCards.length}</strong>
         </div>
         <div className="rv-stat">
-          <span className="rv-stat-label muted">Mastered</span>
-          <strong className="rv-stat-value">{masteredCount}</strong>
+          <span className="rv-stat-label cond">Mastered</span>
+          <strong className="rv-stat-value led is-good">{masteredCount}</strong>
         </div>
         <div className="rv-stat">
-          <span className="rv-stat-label muted">Streak</span>
-          <strong className="rv-stat-value">{`${streakDays} ${streakDays === 1 ? 'day' : 'days'}`}</strong>
+          <span className="rv-stat-label cond">Streak</span>
+          <strong className="rv-stat-value">
+            <span className="led">{streakDays}</span>
+            <span className="rv-stat-unit">{streakDays === 1 ? ' day' : ' days'}</span>
+          </strong>
         </div>
       </div>
 

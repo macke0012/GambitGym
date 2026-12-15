@@ -64,7 +64,7 @@ function ActivityChart({ data }: { data: AdminStats['dailyActivity'] }) {
                 <div className="adm-bar is-vis" style={{ height: `${visPct}%` }} />
                 <div className="adm-bar is-prac" style={{ height: `${pracPct}%` }} />
               </div>
-              <span className="adm-bar-day mono">{d.day.slice(5)}</span>
+              <span className="adm-bar-day">{d.day.slice(5)}</span>
             </div>
           );
         })}
@@ -236,8 +236,8 @@ export default function AdminView({ onNavigate, onPreviewAnnouncement }: AdminVi
     <div className="adm">
       <div className="adm-header">
         <div>
-          <div className="adm-eyebrow">Admin Dashboard · Privacy-First Anonymous Stats</div>
           <h1>Usage Pulse &amp; Welcome Modals</h1>
+          <p className="adm-sub">Admin dashboard · privacy-first anonymous stats</p>
           <p className="muted">
             All traffic &amp; opening counters are 100% anonymous (random browser UUID, zero emails, IPs, or personal data).
           </p>
@@ -321,10 +321,10 @@ export default function AdminView({ onNavigate, onPreviewAnnouncement }: AdminVi
                     return (
                       <li key={`${op.eco}-${op.openingId}-${i}`} className="adm-top-row">
                         <div className="adm-top-head">
-                          <span className="adm-rank mono">#{i + 1}</span>
-                          {op.eco && <span className="adm-eco mono">{op.eco}</span>}
+                          <span className="adm-rank">#{i + 1}</span>
+                          {op.eco && <span className="adm-eco">{op.eco}</span>}
                           <span className="adm-op-name">{op.openingName}</span>
-                          <strong className="mono">{op.count}</strong>
+                          <strong className="adm-count led">{op.count}</strong>
                         </div>
                         <div className="adm-top-bar">
                           <div className="adm-top-fill" style={{ width: `${barPct}%` }} />
@@ -345,7 +345,7 @@ export default function AdminView({ onNavigate, onPreviewAnnouncement }: AdminVi
                   {stats.featureCounts.map((f) => (
                     <li key={f.feature} className="adm-feat-row">
                       <span>{FEATURE_LABELS[f.feature] ?? f.feature}</span>
-                      <strong className="mono">{f.count}</strong>
+                      <strong className="adm-count led">{f.count}</strong>
                     </li>
                   ))}
                 </ul>

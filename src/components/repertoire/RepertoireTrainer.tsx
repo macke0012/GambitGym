@@ -17,6 +17,8 @@ import {
   resetRepertoireProgress,
 } from '../../lib/study-progress';
 import './RepertoireTrainer.css';
+import StepIcon from '../StepIcon';
+import { RetryIcon, TickIcon } from '../Icons';
 
 export interface RepertoireTrainerProps {
   index: OpeningIndex;
@@ -230,7 +232,7 @@ export default function RepertoireTrainer({
         setSelectedSquare(null);
         setHintShown(false);
         setWrongSquare(null);
-        setFeedback({ kind: 'correct', text: `✓ ${san}` });
+        setFeedback({ kind: 'correct', text: san });
 
         if (nextPly >= currentLine.moves.length) {
           completeCurrentLine(currentLine, currentLineIdx, lineHadMistake);
@@ -392,12 +394,12 @@ export default function RepertoireTrainer({
     <div className="rt">
       <div className="rt-top">
         <button type="button" onClick={onExit}>
-          ← Back
+          <StepIcon kind="prev" /> Back
         </button>
         <div className="rt-title-group">
           <strong>{repertoire.name}</strong>
-          <span className="muted">
-            {masteredIds.size} / {lines.length} variations mastered ({progressPct}%)
+          <span className="muted rt-tally">
+            <span className="led">{masteredIds.size}</span> / {lines.length} variations mastered ({progressPct}%)
           </span>
         </div>
         <div className="rt-top-actions">
@@ -448,7 +450,7 @@ export default function RepertoireTrainer({
               </button>
               {isLineComplete && (
                 <button type="button" className="primary rt-next-btn" onClick={advanceNextLine}>
-                  Next variation →
+                  Next variation <StepIcon kind="next" />
                 </button>
               )}
             </div>
@@ -460,8 +462,8 @@ export default function RepertoireTrainer({
                 <span className="rt-line-badge">
                   Variation {queuePos + 1} of {queue.length}
                 </span>
-                <span className="muted">
-                  Ply {ply}/{currentLine.moves.length}
+                <span className="muted rt-ply">
+                  Ply <span className="led">{ply}</span>/{currentLine.moves.length}
                 </span>
               </div>
               <h3 className="rt-opening-name">
@@ -475,12 +477,18 @@ export default function RepertoireTrainer({
               <div className="rt-status-line">
                 {isLineComplete ? (
                   <div className={`rt-banner ${lineHadMistake ? 'retry' : 'clean'}`}>
-                    {lineHadMistake
-                      ? 'Line complete with mistakes — queued for retry later.'
-                      : 'Line complete — clean run! ✓'}
+                    {lineHadMistake ? (
+                      'Line complete with mistakes — queued for retry later.'
+                    ) : (
+                      <>
+                        <TickIcon /> Line complete — clean run!
+                      </>
+                    )}
                   </div>
                 ) : feedback ? (
-                  <div className={`rt-banner ${feedback.kind}`}>{feedback.text}</div>
+                  <div className={`rt-banner ${feedback.kind}`}>
+                    {feedback.kind === 'correct' && <TickIcon />} {feedback.text}
+                  </div>
                 ) : (
                   <div className="rt-banner neutral">
                     {isUserTurn
@@ -496,7 +504,7 @@ export default function RepertoireTrainer({
                 </div>
               )}
 
-              <div className="rt-moves-box mono">
+              <div className="rt-moves-box">
                 {currentLine.moves.slice(0, ply).length === 0 ? (
                   <span className="muted">Starting position</span>
                 ) : (
@@ -531,14 +539,14 @@ export default function RepertoireTrainer({
                     <li key={line.id}>
                       <button
                         type="button"
-                        className={`rt-line-item ${isCurrent ? 'current' : ''} ${isMastered ? 'mastered' : ''}`}
+                        className={`rt-line-item ${isCurrent ? 'current' : ''} ${isMastered ? 'mastered' : ''} ${needsRetry && !isMastered ? 'retry' : ''}`}
                         onClick={() => jumpToLine(i)}
                       >
-                        <span className="rt-line-status" aria-hidden>
-                          {isMastered ? '✓' : needsRetry ? '↻' : isCurrent ? '▶' : '•'}
+                        <span className="rt-line-no led" aria-hidden>
+                          {String(i + 1).padStart(2, '0')}
                         </span>
                         <span className="rt-line-info">
-                          <span className="rt-line-moves mono">
+                          <span className="rt-line-moves">
                             {preview}
                             {line.moves.length > line.startPly + 6 ? ' …' : ''}
                           </span>
@@ -547,6 +555,19 @@ export default function RepertoireTrainer({
                               {line.opening.eco} {line.opening.name}
                             </span>
                           )}
+                        </span>
+                        <span className="rt-line-state">
+                          {isMastered ? (
+                            <>
+                              <TickIcon /> mastered
+                            </>
+                          ) : needsRetry ? (
+                            <>
+                              <RetryIcon /> retry
+                            </>
+                          ) : isCurrent ? (
+                            'now'
+                          ) : null}
                         </span>
                       </button>
                     </li>

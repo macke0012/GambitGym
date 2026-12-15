@@ -750,10 +750,14 @@ export default function EnginePlayView({
                 <span className={`epv-swatch is-${userColor}`} aria-hidden />
                 {`You: ${userColor === 'white' ? 'White' : 'Black'}`}
               </span>
-              <span className="epv-tag">
-                {mode === 'play' ? `Stockfish Lv ${skillLevel}` : 'Punish mode'}
-              </span>
-              {named && <span className="epv-eco mono">{named.eco}</span>}
+              {mode === 'play' ? (
+                <span className="epv-tag is-engine" aria-label={`Stockfish level ${skillLevel}`}>
+                  Stockfish Lv <span className="led">{skillLevel}</span>
+                </span>
+              ) : (
+                <span className="epv-tag">Punish mode</span>
+              )}
+              {named && <span className="epv-eco">{named.eco}</span>}
             </div>
             <h2 className="epv-opening-name">
               {named ? named.name : moves.length === 0 ? 'Starting position' : 'Out of opening book'}
@@ -769,7 +773,7 @@ export default function EnginePlayView({
             <div className="epv-mistake-card" role="alert">
               <div className="epv-mistake-title">Mistake!</div>
               <p className="epv-mistake-detail">
-                <span className="mono epv-mistake-san">{activeMistake.playedSan}</span>{' '}
+                <span className="epv-mistake-san">{activeMistake.playedSan}</span>{' '}
                 {activeMistake.cpDrop !== null
                   ? `lost ${activeMistake.cpDrop} cp`
                   : activeMistake.reason}

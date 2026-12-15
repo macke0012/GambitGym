@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Announcement, AnnouncementCtaView } from '../types';
 import './AnnouncementModal.css';
+import { ArrowRightIcon, CloseIcon } from './Icons';
 
 export interface AnnouncementModalProps {
   announcement: Announcement | null;
@@ -45,7 +46,7 @@ export function AnnouncementModal({ announcement, onDismiss, onAction }: Announc
             onClick={() => onDismiss(announcement.id)}
             aria-label="Close message"
           >
-            ×
+            <CloseIcon />
           </button>
         </div>
 
@@ -59,7 +60,7 @@ export function AnnouncementModal({ announcement, onDismiss, onAction }: Announc
               className="primary"
               onClick={() => onAction(announcement.id, announcement.cta_view!)}
             >
-              {announcement.cta_label || 'Check it out →'}
+              {announcement.cta_label || 'Check it out'} <ArrowRightIcon />
             </button>
           )}
           <button

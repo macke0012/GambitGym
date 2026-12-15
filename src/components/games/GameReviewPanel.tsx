@@ -4,6 +4,7 @@ import type { RecentGame } from '../../lib/recent-games';
 import { formatEval } from '../../lib/engine';
 import { DEEP_MOVE_DEPTH, DEFAULT_REVIEW_DEPTH, TIER_META, formatVariation } from '../../lib/game-review';
 import { EvalGraph } from './EvalGraph';
+import StepIcon from '../StepIcon';
 
 const SUMMARY_TIERS: readonly MoveTier[] = [
   'brilliant',
@@ -15,40 +16,35 @@ const SUMMARY_TIERS: readonly MoveTier[] = [
   'blunder',
 ];
 
-const RING_RADIUS = 16;
-const RING_CIRC = 2 * Math.PI * RING_RADIUS;
-
-function AccuracyCard(props: { label: string; accuracy: number; isUser: boolean; tone: 'white' | 'black' }) {
-  const { label, accuracy, isUser, tone } = props;
-  const clamped = Math.max(0, Math.min(100, accuracy));
-  const offset = RING_CIRC * (1 - clamped / 100);
-  const ringStroke = clamped >= 85 ? 'var(--good)' : clamped >= 65 ? 'var(--accent)' : 'var(--warn)';
-
+/**
+ * Accuracy for both sides on one scoreboard: White on the bone panel, Black on the housing, the
+ * player's own side marked "· you".
+ */
+function AccuracyBoard(props: { white: number; black: number; userColor: 'white' | 'black' }) {
+  const { white, black, userColor } = props;
+  const fmt = (n: number) => `${Math.max(0, Math.min(100, n)).toFixed(1)}%`;
+  const you = (c: 'white' | 'black') => (userColor === c ? ' · you' : '');
   return (
-    <div className={`gr-acc-box ${isUser ? 'is-user' : ''}`}>
-      <div className="gr-acc-meta">
-        <span className="muted gr-acc-label">
-          <span className={`ob-swatch is-${tone}`} aria-hidden />
-          {label}
+    <div
+      className="gr-score"
+      role="group"
+      aria-label={`Accuracy: White ${fmt(white)}, Black ${fmt(black)}; you played ${userColor === 'white' ? 'White' : 'Black'}`}
+    >
+      <div className={userColor === 'white' ? 'gr-score-side is-white is-you' : 'gr-score-side is-white'} aria-hidden>
+        <span className="cond">White{you('white')}</span>
+        <span key={fmt(white)} className="led led-on">
+          {fmt(white)}
         </span>
-        <strong className="tabular-nums">{clamped.toFixed(1)}%</strong>
       </div>
-      <svg className="gr-acc-ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r={RING_RADIUS} fill="none" stroke="var(--border)" strokeWidth="4" />
-        <circle
-          className="gr-acc-ring-fill"
-          cx="20"
-          cy="20"
-          r={RING_RADIUS}
-          fill="none"
-          stroke={ringStroke}
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={RING_CIRC.toFixed(2)}
-          strokeDashoffset={offset.toFixed(2)}
-          transform="rotate(-90 20 20)"
-        />
-      </svg>
+      <div className="gr-score-mid cond" aria-hidden>
+        Accuracy
+      </div>
+      <div className={userColor === 'black' ? 'gr-score-side is-black is-you' : 'gr-score-side is-black'} aria-hidden>
+        <span key={fmt(black)} className="led led-on">
+          {fmt(black)}
+        </span>
+        <span className="cond">Black{you('black')}</span>
+      </div>
     </div>
   );
 }
@@ -139,7 +135,7 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
               ? `Stockfish depth ${review.depth} · ←/→ keys step through moves`
               : analyzing
                 ? `Evaluating position ${progress?.done ?? 0} of ${progress?.total ?? game.moves.length}…`
-                : 'Move tiers, accuracy rings & concrete explanations for every turn'}
+                : 'Move tiers, accuracy & concrete explanations for every turn'}
           </span>
         </div>
 
@@ -189,20 +185,7 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
       {displayMoves.length > 0 && (
         <>
           {review && (
-            <div className="gr-acc-row">
-              <AccuracyCard
-                label="White accuracy"
-                accuracy={review.whiteAccuracy}
-                isUser={game.userColor === 'white'}
-                tone="white"
-              />
-              <AccuracyCard
-                label="Black accuracy"
-                accuracy={review.blackAccuracy}
-                isUser={game.userColor === 'black'}
-                tone="black"
-              />
-            </div>
+            <AccuracyBoard white={review.whiteAccuracy} black={review.blackAccuracy} userColor={game.userColor} />
           )}
 
           <EvalGraph
@@ -245,7 +228,8 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
                 disabled={prevCriticalPly === undefined}
                 onClick={() => prevCriticalPly !== undefined && onJumpToPly(prevCriticalPly)}
               >
-                ← Prev mistake
+                <StepIcon kind="prev" />
+                Prev mistake
               </button>
               <span className="muted">{criticalPlies.length} critical moments</span>
               <button
@@ -253,7 +237,8 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
                 disabled={nextCriticalPly === undefined}
                 onClick={() => nextCriticalPly !== undefined && onJumpToPly(nextCriticalPly)}
               >
-                Next mistake →
+                Next mistake
+                <StepIcon kind="next" />
               </button>
             </div>
           )}
@@ -271,8 +256,9 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
                   type="button"
                   disabled={linePreview.step <= 0}
                   onClick={() => onStepPreview(-1)}
+                  aria-label="Previous move of the line"
                 >
-                  ◀︎
+                  <StepIcon kind="prev" />
                 </button>
                 <span className="muted">
                   {linePreview.step}/{linePreview.sans.length}
@@ -281,8 +267,9 @@ export function GameReviewPanel(props: GameReviewPanelProps) {
                   type="button"
                   disabled={linePreview.step >= linePreview.sans.length}
                   onClick={() => onStepPreview(1)}
+                  aria-label="Next move of the line"
                 >
-                  ▶︎
+                  <StepIcon kind="next" />
                 </button>
                 <button type="button" onClick={onStopPreview}>
                   Back to game

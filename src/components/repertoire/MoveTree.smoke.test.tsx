@@ -48,9 +48,9 @@ describe('MoveTree smoke test', () => {
     expect(html).toContain('c5');
     expect(html).toContain('2.');
     expect(html).toContain('Nf3');
-    expect(html).toContain('▾');
+    expect(html).toContain('aria-expanded="true"');
     expect(html).toContain('title="Unanswered position"');
-    expect(html).toContain('📝');
+    expect(html).toContain('aria-label="Position note"');
     expect(html).toContain('rep-tree-move current');
     expect(html).toContain('aria-current="true"');
   });

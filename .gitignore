@@ -20,6 +20,7 @@ blob-report
 .vscode/*
 !.vscode/extensions.json
 .claude/
+.impeccable/
 .idea
 .DS_Store
 *.suo

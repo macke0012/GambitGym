@@ -15,18 +15,24 @@
   gap: 14px;
 }
 
-.adm-eyebrow {
-  font-size: 12px;
-  font-weight: 700;
+.adm-header h1 {
+  font-family: var(--cond);
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--accent);
-  margin-bottom: 6px;
+  line-height: 1.05;
+  margin-bottom: 4px;
 }
 
-.adm-header h1 {
-  font-size: clamp(22px, 3vw, 28px);
-  margin-bottom: 6px;
+.adm-header .adm-sub {
+  margin: 0 0 6px;
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .adm-header p {
@@ -53,8 +59,9 @@
 }
 
 .adm-window button.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
 }
 
 .adm-gate {
@@ -107,36 +114,59 @@
   font-size: 13.5px;
 }
 
+/* The headline numbers on one scoreboard, dark in both themes. */
 .adm-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  overflow: hidden;
+  background: var(--house);
+  color: var(--house-text);
+  border: 1px solid var(--house-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .adm-kpi {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 14px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  box-shadow: var(--shadow);
-  font-size: 12.5px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adm-kpi + .adm-kpi {
+  border-left: 1px solid var(--house-line);
+}
+
+.adm-kpi > .muted:first-child {
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--house-muted);
 }
 
 .adm-kpi strong {
-  font-size: 24px;
-  letter-spacing: -0.02em;
+  font: 900 36px/1 var(--led-font);
+  letter-spacing: 0.03em;
+  color: var(--led);
 }
 
 .adm-kpi strong small {
-  font-size: 14px;
-  font-weight: 500;
+  font: 700 15px var(--cond);
+  letter-spacing: 0.04em;
+  color: var(--house-muted);
 }
 
-.adm-kpi-sub {
-  font-size: 12px;
+.adm-kpi strong small.muted {
+  color: var(--house-muted);
+}
+
+.adm-kpi-sub,
+.adm-kpi-sub.muted {
+  font-size: 12.5px;
+  color: var(--house-muted);
 }
 
 .adm-panel {
@@ -152,7 +182,11 @@
 }
 
 .adm-panel h2 {
-  font-size: 16px;
+  font-family: var(--cond);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .adm-panel-sub {
@@ -186,25 +220,30 @@
   border-radius: 3px;
 }
 
+/* Daily activity is data, so it hangs on the housing: visitors in LED Amber, practice in Bone. */
 .adm-dot.is-vis,
 .adm-bar.is-vis {
-  background: var(--accent);
+  background: var(--led);
 }
 
 .adm-dot.is-prac,
 .adm-bar.is-prac {
-  background: var(--good);
+  background: var(--bone);
+}
+
+.adm-dot {
+  outline: 1px solid var(--house-line);
 }
 
 .adm-bars {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  height: 140px;
-  padding: 8px 6px 22px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  height: 150px;
+  padding: 10px 8px 24px;
+  background: var(--house);
+  border: 1px solid var(--house-line);
+  border-radius: var(--radius);
   overflow-x: auto;
 }
 
@@ -229,15 +268,19 @@
 .adm-bar {
   width: 40%;
   min-height: 2px;
-  border-radius: 3px 3px 0 0;
-  transition: height 280ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  border-radius: 2px 2px 0 0;
+  transition: height 280ms var(--ease-spring);
 }
 
 .adm-bar-day {
   position: absolute;
-  bottom: -18px;
-  font-size: 9.5px;
-  color: var(--text-muted);
+  bottom: -19px;
+  font-family: var(--cond);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--house-muted);
 }
 
 .adm-two-col {
@@ -272,17 +315,29 @@
 }
 
 .adm-rank {
+  font-family: var(--cond);
+  font-weight: 700;
   color: var(--text-muted);
-  font-size: 12px;
-  min-width: 24px;
+  font-size: 13px;
+  min-width: 26px;
 }
 
 .adm-eco {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  font: 900 17px/1 var(--led-font);
+  letter-spacing: 0.05em;
+  padding: 3px 5px 2px;
+  border-radius: 3px;
+  background: var(--house);
+  color: var(--led);
+}
+
+/* Counts lit on small housing chips. */
+.adm-count {
+  font-size: 18px;
+  line-height: 1;
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  background: var(--house);
 }
 
 .adm-op-name {
@@ -296,13 +351,13 @@
 .adm-top-bar {
   height: 6px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .adm-top-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--text-muted);
 }
 
 .adm-feat-row {
@@ -325,8 +380,21 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.adm-form label :is(input, select, textarea) {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
 }
 
 .adm-form-row {
@@ -338,7 +406,7 @@
 .adm-msg-item {
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -359,7 +427,15 @@
 
 .adm-msg-state {
   margin-left: auto;
-  font-size: 11.5px;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adm-msg-item.is-active .adm-msg-state {
+  color: var(--good);
 }
 
 .adm-msg-body {
@@ -380,8 +456,21 @@
 }
 
 @media (max-width: 900px) {
+  /* Too narrow for a date under every bar: label every other day. */
+  .adm-bar-group:nth-child(even) .adm-bar-day {
+    visibility: hidden;
+  }
+
   .adm-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adm-kpi:nth-child(3) {
+    border-left: 0;
+  }
+
+  .adm-kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--house-line);
   }
 
   .adm-two-col {
@@ -393,5 +482,14 @@
   .adm-kpi-grid,
   .adm-form-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-kpi + .adm-kpi {
+    border-left: 0;
+    border-top: 1px solid var(--house-line);
+  }
+
+  .adm-kpi strong {
+    font-size: 30px;
   }
 }

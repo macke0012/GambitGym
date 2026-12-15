@@ -11,16 +11,22 @@ export interface LandingPageProps {
 
 const LIGHT_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-light)' };
 const DARK_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-dark)' };
-const BOARD_STYLE: CSSProperties = { borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' };
-const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 0.85 };
+const BOARD_STYLE: CSSProperties = { borderRadius: 4, boxShadow: 'var(--shadow)' };
+const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 1 };
 
-// Position after 1. e4 c5 2. Nf3 with arrows showing Black's top player replies (d6, Nc6, e6)
+// Position after 1. e4 c5 2. Nf3 with arrows showing Black's top player replies (d6, Nc6, e6).
+// Arrows are scoreboard black, stronger for the replies played more; the list keys match them.
 const DEMO_FEN = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
-const DEMO_ARROWS: Arrow[] = [
-  { startSquare: 'd7', endSquare: 'd6', color: 'rgba(47, 111, 79, 0.85)' },
-  { startSquare: 'b8', endSquare: 'c6', color: 'rgba(183, 121, 31, 0.85)' },
-  { startSquare: 'e7', endSquare: 'e6', color: 'rgba(107, 103, 95, 0.75)' },
-];
+const DEMO_REPLIES = [
+  { san: '2…d6', share: 45, from: 'd7', to: 'd6', strength: 0.88 },
+  { san: '2…Nc6', share: 32, from: 'b8', to: 'c6', strength: 0.6 },
+  { san: '2…e6', share: 14, from: 'e7', to: 'e6', strength: 0.36 },
+] as const;
+const DEMO_ARROWS: Arrow[] = DEMO_REPLIES.map((r) => ({
+  startSquare: r.from,
+  endSquare: r.to,
+  color: `rgba(12, 11, 10, ${r.strength})`,
+}));
 
 export default function LandingPage({ openingCount, onNavigate }: LandingPageProps) {
   const boardOptions = useMemo<ChessboardOptions>(
@@ -43,7 +49,6 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
     <div className="lp">
       <section className="lp-hero">
         <div className="lp-hero-copy">
-          <div className="lp-eyebrow">Chess Opening Trainer · Free &amp; Local-First</div>
           <h1>Master openings by repping real variations — not 2-move stubs.</h1>
           <p className="lp-lead">
             Explore {openingCount.toLocaleString()} named openings, inspect your latest <strong>Lichess</strong> and{' '}
@@ -64,17 +69,28 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
               Check my last games
             </button>
           </div>
+          <p className="lp-tagline cond">Chess opening trainer · Free &amp; local-first</p>
         </div>
 
         <div className="lp-hero-visual" aria-label="Example Sicilian variation tree">
           <div className="lp-demo-board">
             <Chessboard options={boardOptions} />
           </div>
-          <div className="lp-demo-caption">
-            <strong>1. e4 c5 2. Nf3</strong> — branches automatically into{' '}
-            <span className="mono">2...d6</span> (45%), <span className="mono">2...Nc6</span> (32%), and{' '}
-            <span className="mono">2...e6</span> (14%) out to 9+ moves deep.
-          </div>
+          <ol className="lp-demo-replies" aria-label="Black's most played replies after 1. e4 c5 2. Nf3">
+            {DEMO_REPLIES.map((r) => (
+              <li key={r.san}>
+                <span className="lp-demo-key" style={{ opacity: r.strength }} aria-hidden />
+                <span className="lp-demo-san">{r.san}</span>
+                <span className="lp-demo-bar" aria-hidden>
+                  <span style={{ width: `${(r.share / DEMO_REPLIES[0].share) * 100}%` }} />
+                </span>
+                <span className="led">{r.share}%</span>
+              </li>
+            ))}
+          </ol>
+          <p className="lp-demo-caption">
+            <strong>1. e4 c5 2. Nf3</strong> branches automatically into each of these replies, out to 9+ moves deep.
+          </p>
         </div>
       </section>
 
@@ -82,7 +98,7 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
         <h2 id="how-it-works">How it works</h2>
         <div className="lp-steps">
           <article className="lp-step">
-            <span className="lp-step-num">1</span>
+            <span className="lp-step-num led">1</span>
             <h3>Start from an opening or your own games</h3>
             <p className="muted">
               Search {openingCount.toLocaleString()} ECO lines in <strong>Openings</strong>, or enter your{' '}
@@ -92,7 +108,7 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
           </article>
 
           <article className="lp-step">
-            <span className="lp-step-num">2</span>
+            <span className="lp-step-num led">2</span>
             <h3>Build deep lines from player data</h3>
             <p className="muted">
               Click <strong>Build &amp; rep all variations</strong>. The crawler reads Masters or Lichess player
@@ -101,7 +117,7 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
           </article>
 
           <article className="lp-step">
-            <span className="lp-step-num">3</span>
+            <span className="lp-step-num led">3</span>
             <h3>Rep every branch until mastered</h3>
             <p className="muted">
               Play each variation on the board from your side. Clean runs mark a variation mastered; lines with
@@ -110,7 +126,7 @@ export default function LandingPage({ openingCount, onNavigate }: LandingPagePro
           </article>
 
           <article className="lp-step">
-            <span className="lp-step-num">4</span>
+            <span className="lp-step-num led">4</span>
             <h3>Refine with gaps, notes &amp; PGN</h3>
             <p className="muted">
               Use the <strong>Repertoire</strong> builder to find unanswered opponent replies, write per-position notes

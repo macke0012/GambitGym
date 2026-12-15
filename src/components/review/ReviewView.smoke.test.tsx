@@ -48,7 +48,7 @@ describe('ReviewView smoke test', () => {
     expect(html).toContain('Total cards');
     expect(html).toContain('Mastered');
     expect(html).toContain('Streak');
-    expect(html).toContain('0 days');
+    expect(html).toMatch(/>0<\/span><span class="rv-stat-unit"> days</);
     expect(html).toContain('No review cards yet');
     expect(html).toContain('Open Repertoire');
     expect(html).toContain('Progress Heatmap');

@@ -9,21 +9,20 @@ import {
   type Ref,
 } from 'react';
 import { Chessboard, defaultArrowOptions, type Arrow, type ChessboardOptions } from 'react-chessboard';
-import type { Color, DrillMode, MoveStat, Opening, OpeningIndex } from '../../types';
+import type { Color, DrillMode, MoveStat, Opening, OpeningIndex, PositionStats } from '../../types';
 import { usePositionStats } from '../../lib/explorer';
 import ExplorerStats from '../explorer/ExplorerStats';
-import { uciSquares } from '../explorer/format';
+import { resultPercents, uciSquares } from '../explorer/format';
 import { buildPreviewLine, moveLabel, openingAfterMove } from './helpers';
+import OpeningLines from './OpeningLines';
+import StepIcon from '../StepIcon';
 
 const LIGHT_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-light)' };
 const DARK_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-dark)' };
 const LIGHT_NOTATION: CSSProperties = { color: 'var(--sq-dark)' };
 const DARK_NOTATION: CSSProperties = { color: 'var(--sq-light)' };
-const LAST_MOVE: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--warn) 42%, transparent)' };
-const BOARD_STYLE: CSSProperties = { borderRadius: 6 };
-
-/** ︎ asks for the text (not emoji) rendering of the media-control glyphs. */
-const GLYPH = { first: '⏮︎', prev: '◀︎', next: '▶︎', last: '⏭︎' };
+const LAST_MOVE: CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--led) 46%, transparent)' };
+const BOARD_STYLE: CSSProperties = { borderRadius: 4 };
 
 export interface OpeningDetailProps {
   index: OpeningIndex;
@@ -211,8 +210,8 @@ function SelectedOpening({
     >
       <header className="ob-detail-head">
         <div className="ob-detail-title">
-          {opening.variation && <div className="ob-eyebrow">{opening.family}</div>}
           <h2>{opening.variation ?? opening.family}</h2>
+          {opening.variation && <p className="ob-family-line">{opening.family}</p>}
         </div>
         <span className="ob-eco ob-eco-lg" title="ECO code">
           {opening.eco}
@@ -221,16 +220,17 @@ function SelectedOpening({
 
       <div className="ob-detail-body">
         <div className="ob-board-col">
+          <ResultBoard stats={stats} color={color} />
           <div className="ob-board">
             <Chessboard options={boardOptions} />
           </div>
 
           <div className="ob-stepper" role="group" aria-label="Step through the line">
             <button type="button" onClick={() => goTo(0)} disabled={ply === 0} aria-label="Start position" title="Start position">
-              {GLYPH.first}
+              <StepIcon kind="first" />
             </button>
             <button type="button" onClick={() => goTo((p) => p - 1)} disabled={ply === 0} aria-label="Previous move" title="Previous move (←)">
-              {GLYPH.prev}
+              <StepIcon kind="prev" />
             </button>
             <span className="ob-ply" aria-live="polite">
               {currentMove ? moveLabel(ply - 1, currentMove.san) : 'Start'}
@@ -240,10 +240,10 @@ function SelectedOpening({
               </span>
             </span>
             <button type="button" onClick={() => goTo((p) => p + 1)} disabled={ply === last} aria-label="Next move" title="Next move (→)">
-              {GLYPH.next}
+              <StepIcon kind="next" />
             </button>
             <button type="button" onClick={() => goTo(last)} disabled={ply === last} aria-label="Final position" title="Final position">
-              {GLYPH.last}
+              <StepIcon kind="last" />
             </button>
           </div>
 
@@ -332,6 +332,8 @@ function SelectedOpening({
             )}
           </section>
 
+          <OpeningLines index={index} opening={opening} color={color} />
+
           <section className="ob-explorer" aria-label="Moves played from this position">
             <ExplorerStats
               stats={stats}
@@ -345,6 +347,41 @@ function SelectedOpening({
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The scoreboard over the board: how games from the shown position ended, lit as White / Draw / Black.
+ * Book positions have no results, so the digits go dark.
+ */
+function ResultBoard({ stats, color }: { stats: PositionStats | null; color: Color }) {
+  const has = !!stats && stats.source !== 'book' && stats.white + stats.draws + stats.black > 0;
+  const [w, d, b] = has && stats ? resultPercents(stats.white, stats.draws, stats.black) : [0, 0, 0];
+  const digits = (n: number) => (has ? `${n}%` : '––');
+  const label = has
+    ? `Results from this position: White wins ${w}%, draws ${d}%, Black wins ${b}%`
+    : 'No game results for this position';
+  return (
+    <div className={has ? 'ob-score' : 'ob-score is-dark'} role="group" aria-label={label}>
+      <div className={color === 'white' ? 'ob-score-side is-white is-you' : 'ob-score-side is-white'} aria-hidden>
+        <span className="cond">White{color === 'white' ? ' · you' : ''}</span>
+        <span key={digits(w)} className="led led-on">
+          {digits(w)}
+        </span>
+      </div>
+      <div className="ob-score-mid" aria-hidden>
+        <span className="cond">Draw</span>
+        <span key={digits(d)} className="led led-on">
+          {digits(d)}
+        </span>
+      </div>
+      <div className={color === 'black' ? 'ob-score-side is-black is-you' : 'ob-score-side is-black'} aria-hidden>
+        <span key={digits(b)} className="led led-on">
+          {digits(b)}
+        </span>
+        <span className="cond">Black{color === 'black' ? ' · you' : ''}</span>
+      </div>
+    </div>
   );
 }
 

@@ -30,8 +30,40 @@
   gap: 12px;
 }
 
+/* Line, move and gap counts lit on a small scoreboard. */
 .rep-summary {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--house);
+  border: 1px solid var(--house-line);
+}
+
+.rep-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 10px 3px;
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--house-muted);
+}
+
+.rep-count + .rep-count {
+  border-left: 1px solid var(--house-line);
+}
+
+.rep-count .led {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.rep-count.has-gaps .led {
+  color: var(--led-bad);
 }
 
 .rep-new-bar {
@@ -157,18 +189,30 @@
   gap: 8px;
 }
 
+.rep-pos-header strong {
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
 .rep-turn-badge {
   display: inline-block;
-  margin-left: 8px;
+  margin-left: 10px;
+  vertical-align: 2px;
+  font-family: var(--cond);
   font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px 2px;
+  border-radius: 3px;
 }
 
 .rep-turn-badge.yours {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--house);
+  color: var(--led);
 }
 
 .rep-turn-badge.opp {
@@ -326,7 +370,7 @@
 
 .rep-move-chip-del:hover {
   color: var(--bad);
-  background: rgba(192, 57, 43, 0.1);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 
 .rep-note-card label {
@@ -409,7 +453,7 @@
 .rep-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(12, 11, 10, 0.62);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -441,17 +485,32 @@
 }
 
 .rep-modal-tabs button.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
   border-color: var(--accent);
+  font-weight: 700;
+}
+
+.rep-modal-title {
+  font-family: var(--cond);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .rep-modal-close {
   border: none;
   background: transparent;
-  font-size: 20px;
-  line-height: 1;
-  padding: 2px 8px;
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.rep-modal-close:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .rep-modal-body {
@@ -489,7 +548,7 @@
 }
 
 .rep-import-result.warn {
-  background: rgba(183, 121, 31, 0.14);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
   color: var(--warn);
 }
 

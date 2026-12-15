@@ -58,12 +58,12 @@
 }
 
 .prp-chip.is-opponent-novelty {
-  background: rgba(183, 121, 31, 0.16);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
   color: var(--warn);
 }
 
 .prp-chip.is-user-deviated {
-  background: rgba(192, 57, 43, 0.14);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
   color: var(--bad);
 }
 

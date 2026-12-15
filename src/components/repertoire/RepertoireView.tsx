@@ -39,6 +39,7 @@ import StarterTemplatesModal from './StarterTemplatesModal';
 import MoveTree from './MoveTree';
 import RepertoireTrainer from './RepertoireTrainer';
 import './RepertoireView.css';
+import StepIcon from '../StepIcon';
 
 export interface RepertoireViewProps {
   index: OpeningIndex;
@@ -357,7 +358,7 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
     for (const m of savedMoves) {
       const sq = uciSquares(m.uci);
       if (sq) {
-        list.push({ startSquare: sq.from, endSquare: sq.to, color: 'rgba(47, 111, 79, 0.72)' });
+        list.push({ startSquare: sq.from, endSquare: sq.to, color: 'rgba(12, 11, 10, 0.78)' });
       }
     }
     if (hoveredUci) {
@@ -429,9 +430,22 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
         </div>
 
         <div className="rep-toolbar-meta">
-          <span className="muted rep-summary">
-            {allLines.length} line{allLines.length === 1 ? '' : 's'} · {repStats.userMoves} moves · {gaps.length} gap
-            {gaps.length === 1 ? '' : 's'}
+          <span
+            className="rep-summary"
+            aria-label={`${allLines.length} line${allLines.length === 1 ? '' : 's'}, ${repStats.userMoves} moves, ${gaps.length} gap${gaps.length === 1 ? '' : 's'}`}
+          >
+            <span className="rep-count" aria-hidden>
+              <span className="led">{allLines.length}</span>
+              {allLines.length === 1 ? 'line' : 'lines'}
+            </span>
+            <span className="rep-count" aria-hidden>
+              <span className="led">{repStats.userMoves}</span>
+              moves
+            </span>
+            <span className={gaps.length > 0 ? 'rep-count has-gaps' : 'rep-count'} aria-hidden>
+              <span className="led">{gaps.length}</span>
+              {gaps.length === 1 ? 'gap' : 'gaps'}
+            </span>
           </span>
           <button type="button" onClick={() => setShowBuilder((v) => !v)}>
             Auto-build variations
@@ -580,8 +594,9 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
               }}
               disabled={moves.length === 0}
               title="Go to start"
+              aria-label="Go to start"
             >
-              ⏮︎
+              <StepIcon kind="first" />
             </button>
             <button
               type="button"
@@ -591,8 +606,9 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
               }}
               disabled={moves.length === 0}
               title="Back one move"
+              aria-label="Back one move"
             >
-              ◀︎
+              <StepIcon kind="prev" />
             </button>
             <button
               type="button"
@@ -604,8 +620,9 @@ export default function RepertoireView({ index, initialRepId }: RepertoireViewPr
               }}
               disabled={!canStepForward}
               title="Forward along main repertoire move"
+              aria-label="Forward along main repertoire move"
             >
-              ▶︎
+              <StepIcon kind="next" />
             </button>
             <button type="button" onClick={() => setFlipped((f) => !f)} title="Flip board">
               Flip

@@ -2,6 +2,7 @@ import { useEffect, type CSSProperties } from 'react';
 import type { Color, Repertoire } from '../../types';
 import { STARTER_TEMPLATES, instantiateStarterRepertoire } from '../../lib/starter-repertoires';
 import './RepertoireView.css';
+import { CloseIcon } from '../Icons';
 
 export interface StarterTemplatesModalProps {
   onSelectTemplate: (rep: Repertoire) => void;
@@ -25,7 +26,7 @@ const CARD_STYLE: CSSProperties = {
   flexDirection: 'column',
   gap: 8,
   padding: '12px 14px',
-  background: 'var(--bg)',
+  background: 'var(--surface-2)',
   border: '1px solid var(--border)',
   borderRadius: 'var(--radius)',
 };
@@ -45,14 +46,16 @@ const BADGES_STYLE: CSSProperties = {
   flexShrink: 0,
 };
 
+// ECO ranges sit on the scoreboard housing, like every code in the app.
 const ECO_BADGE_STYLE: CSSProperties = {
-  fontSize: 11,
-  fontWeight: 600,
-  padding: '2px 7px',
-  borderRadius: 999,
-  background: 'var(--surface-2)',
-  border: '1px solid var(--border)',
-  color: 'var(--text-muted)',
+  fontFamily: 'var(--cond)',
+  fontSize: 13,
+  fontWeight: 700,
+  letterSpacing: '0.05em',
+  padding: '3px 7px 2px',
+  borderRadius: 3,
+  background: 'var(--house)',
+  color: 'var(--led)',
 };
 
 const CARD_FOOTER_STYLE: CSSProperties = {
@@ -69,13 +72,16 @@ function colorBadgeStyle(color: Color): CSSProperties {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 5,
-    fontSize: 11,
-    fontWeight: 600,
-    padding: '2px 8px',
-    borderRadius: 999,
-    border: '1px solid var(--border)',
-    background: isWhite ? '#f8f7f4' : '#262421',
-    color: isWhite ? '#1f1d1a' : '#f3f1ec',
+    fontFamily: 'var(--cond)',
+    fontSize: 13,
+    fontWeight: 700,
+    letterSpacing: '0.05em',
+    textTransform: 'uppercase',
+    padding: '3px 8px 2px',
+    borderRadius: 3,
+    border: '1px solid var(--house-line)',
+    background: isWhite ? 'var(--bone)' : 'var(--house)',
+    color: isWhite ? '#1c1a16' : 'var(--house-text)',
   };
 }
 
@@ -109,11 +115,11 @@ export function StarterTemplatesModal({ onSelectTemplate, onClose }: StarterTemp
     >
       <div className="rep-modal">
         <div className="rep-modal-head">
-          <h2 id="starter-templates-title" style={{ fontSize: 15, fontWeight: 600 }}>
+          <h2 id="starter-templates-title" className="rep-modal-title">
             Starter Repertoires
           </h2>
           <button type="button" className="rep-modal-close" onClick={onClose} aria-label="Close">
-            ×
+            <CloseIcon />
           </button>
         </div>
 
@@ -129,10 +135,9 @@ export function StarterTemplatesModal({ onSelectTemplate, onClose }: StarterTemp
                   <strong style={{ fontSize: 14 }}>{tpl.name}</strong>
                   <div style={BADGES_STYLE}>
                     <span style={colorBadgeStyle(tpl.color)}>
-                      <span aria-hidden="true">{tpl.color === 'white' ? '♔' : '♚'}</span>
                       {tpl.color === 'white' ? 'White' : 'Black'}
                     </span>
-                    <span className="mono" style={ECO_BADGE_STYLE}>
+                    <span style={ECO_BADGE_STYLE}>
                       {tpl.ecoRange}
                     </span>
                   </div>

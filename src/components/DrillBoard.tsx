@@ -312,13 +312,13 @@ export default function DrillBoard({ index, config, onExit, onPlayEngine }: Dril
             >
               {config.mode === 'line' ? 'Line drill' : 'Explore'}
             </span>
-            {named && <span className="drill-eco mono">{named.eco}</span>}
+            {named && <span className="drill-eco">{named.eco}</span>}
           </div>
           <h2 className="drill-name">{named ? named.name : 'Starting position'}</h2>
           {named?.id !== config.opening.id && (
             <p className="drill-target muted">
               {config.mode === 'line' ? 'Line: ' : 'From: '}
-              {config.opening.name} <span className="mono">{config.opening.eco}</span>
+              {config.opening.name} <span className="drill-target-eco">{config.opening.eco}</span>
             </p>
           )}
         </header>
@@ -349,11 +349,16 @@ export default function DrillBoard({ index, config, onExit, onPlayEngine }: Dril
             {showLineProgress && (
               <div className="drill-progress">
                 <div className="drill-progress-label">
-                  <span>
+                  <span className="drill-count">
                     {config.mode === 'explore' && 'Main line · '}
-                    Move {currentMove} of {movesInLine}
+                    Move <span className="led">{currentMove}</span> of {movesInLine}
                   </span>
-                  <span className="muted">Mistakes: {drill.mistakes}</span>
+                  <span className={drill.mistakes > 0 ? 'drill-count is-bad' : 'drill-count'}>
+                    Mistakes{' '}
+                    <span key={drill.mistakes} className="led led-on">
+                      {drill.mistakes}
+                    </span>
+                  </span>
                 </div>
                 <div className="drill-progress-bar" aria-hidden>
                   <span style={{ width: `${(progress.ply / Math.max(1, progress.linePlies)) * 100}%` }} />
@@ -365,7 +370,12 @@ export default function DrillBoard({ index, config, onExit, onPlayEngine }: Dril
                 <span className="muted" title={`The drill stops after ${drill.rules.maxPlies} plies`}>
                   Past the line · move {Math.floor(progress.ply / 2) + 1}
                 </span>
-                <span className="muted">Mistakes: {drill.mistakes}</span>
+                <span className={drill.mistakes > 0 ? 'drill-count is-bad' : 'drill-count'}>
+                  Mistakes{' '}
+                  <span key={drill.mistakes} className="led led-on">
+                    {drill.mistakes}
+                  </span>
+                </span>
               </div>
             )}
             {pastLine && shownStats && <SourceLine stats={shownStats} settings={settings} />}
@@ -498,12 +508,12 @@ function MoveFeedback({ history, color }: { history: readonly PlayedMove[]; colo
     <div className="drill-feedback">
       {mine && mineText && (
         <p className="drill-feedback-main">
-          <span className="drill-feedback-san mono">{mine.san}</span> — {mineText}
+          <span className="drill-feedback-san">{mine.san}</span> — {mineText}
         </p>
       )}
       {reply && replyText && (
         <p className="drill-feedback-reply muted">
-          Reply <span className="mono">{reply.san}</span> — {replyText}
+          Reply <span className="drill-feedback-san">{reply.san}</span> — {replyText}
         </p>
       )}
     </div>
@@ -637,7 +647,7 @@ function Summary({
           Reached{' '}
           {reached ? (
             <>
-              <strong>{reached.name}</strong> <span className="mono muted">{reached.eco}</span>
+              <strong>{reached.name}</strong> <span className="drill-target-eco">{reached.eco}</span>
             </>
           ) : (
             'an unnamed position'

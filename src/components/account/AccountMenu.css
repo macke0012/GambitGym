@@ -57,7 +57,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow);
   font-size: 13px;
   text-align: left;
 }
@@ -75,10 +75,38 @@
 
 .acm-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.acm-head strong {
+  font-family: var(--cond);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Studies and mastered lines, lit on a small scoreboard. */
+.acm-counts {
+  display: inline-flex;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.acm-counts .led {
+  font-size: 17px;
+  line-height: 1;
+  padding: 2px 4px 1px;
+  border-radius: 3px;
+  background: var(--house);
+}
+
+.acm-counts .led.is-good {
+  color: var(--led-good);
 }
 
 .acm-note {
@@ -173,7 +201,7 @@
 }
 
 .acm-msg.err {
-  background: rgba(192, 57, 43, 0.14);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
   color: var(--bad);
 }
 

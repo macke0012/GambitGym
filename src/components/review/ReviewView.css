@@ -2,11 +2,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  --hm-0: var(--surface-2);
-  --hm-1: rgba(47, 111, 79, 0.28);
-  --hm-2: rgba(47, 111, 79, 0.52);
-  --hm-3: rgba(47, 111, 79, 0.76);
-  --hm-4: var(--accent);
+  /* The heatmap is a dot-matrix board: one amber LED per day, brighter for more reviews. */
+  --hm-0: rgba(255, 178, 26, 0.07);
+  --hm-1: rgba(255, 178, 26, 0.3);
+  --hm-2: rgba(255, 178, 26, 0.55);
+  --hm-3: rgba(255, 178, 26, 0.8);
+  --hm-4: var(--led);
 }
 
 .rv-intro {
@@ -20,8 +21,12 @@
 }
 
 .rv-intro-main h2 {
-  font-size: 17px;
-  margin-bottom: 4px;
+  font-family: var(--cond);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
 }
 
 .rv-intro-main p {
@@ -46,39 +51,59 @@
   color: var(--text-muted);
 }
 
-@media (prefers-color-scheme: dark) {
-  .rv {
-    --hm-1: rgba(95, 185, 138, 0.25);
-    --hm-2: rgba(95, 185, 138, 0.48);
-    --hm-3: rgba(95, 185, 138, 0.74);
-    --hm-4: var(--accent);
-  }
-}
-
+/* The day's numbers on one scoreboard, dark in both themes. */
 .rv-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  background: var(--house);
+  color: var(--house-text);
+  border: 1px solid var(--house-line);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .rv-stat {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
+  padding: 12px 16px 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 
+.rv-stat + .rv-stat {
+  border-left: 1px solid var(--house-line);
+}
+
 .rv-stat-label {
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--house-muted);
+}
+
+.rv-stat.is-due .rv-stat-label {
+  color: var(--house-text);
 }
 
 .rv-stat-value {
-  font-size: 20px;
-  line-height: 1.2;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.rv-stat-value.is-good {
+  color: var(--led-good);
+}
+
+.rv-stat-value .led {
+  font-size: 40px;
+}
+
+.rv-stat-unit {
+  font-family: var(--cond);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--house-muted);
 }
 
 .rv-grid {
@@ -157,12 +182,15 @@
 }
 
 .rv-queue-badge {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  font-family: var(--cond);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px 2px;
+  border-radius: 3px;
+  background: var(--house);
+  color: var(--led);
 }
 
 .rv-opening {
@@ -175,12 +203,13 @@
 }
 
 .rv-eco {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  font: 900 18px/1 var(--led-font);
+  letter-spacing: 0.06em;
+  padding: 4px 6px 3px;
+  border-radius: 3px;
+  background: var(--house);
+  color: var(--led);
+  border: 1px solid var(--house-line);
 }
 
 .rv-setup-box {
@@ -194,6 +223,11 @@
   font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.rv-setup-moves {
+  font-weight: 700;
+  font-size: 14px;
 }
 
 .rv-setup-label {
@@ -219,7 +253,7 @@
 }
 
 .rv-banner.wrong {
-  background: rgba(192, 57, 43, 0.14);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
   color: var(--bad);
 }
 
@@ -246,7 +280,7 @@
 
 .rv-rate-btn.again.recommended {
   border-color: var(--bad);
-  background: rgba(192, 57, 43, 0.12);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
 }
 
 .rv-rate-top {
@@ -254,8 +288,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-weight: 600;
-  font-size: 13px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .rv-rate-top kbd {
@@ -310,13 +347,18 @@
 }
 
 .rv-heatmap-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--house);
+  color: var(--house-text);
+  border: 1px solid var(--house-line);
   border-radius: var(--radius);
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.rv-heatmap-card .muted {
+  color: var(--house-muted);
 }
 
 .rv-heatmap-head {
@@ -328,7 +370,11 @@
 }
 
 .rv-heatmap-head h3 {
-  font-size: 15px;
+  font-family: var(--cond);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .rv-heatmap-sub {
@@ -349,19 +395,16 @@
 
 .rv-heatmap-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(12, 16px);
+  grid-template-rows: repeat(7, 16px);
   grid-auto-flow: column;
-  gap: 4px;
-  width: 100%;
-  max-width: 480px;
+  gap: 5px;
 }
 
 .rv-hm-cell {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 3px;
-  border: 1px solid var(--border);
+  border-radius: 50%;
   background: var(--hm-0);
 }
 
@@ -400,11 +443,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .rv-stat:nth-child(3) {
+    border-left: 0;
+  }
+
+  .rv-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--house-line);
+  }
+
+  .rv-stat-value,
+  .rv-stat-value .led {
+    font-size: 32px;
+  }
+
   .rv-ratings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .rv-heatmap-grid {
-    gap: 3px;
+    grid-template-columns: repeat(12, 14px);
+    grid-template-rows: repeat(7, 14px);
+    gap: 4px;
   }
 }

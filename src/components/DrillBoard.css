@@ -2,10 +2,10 @@
 
 .drill {
   /* Board overlays (used from inline styles in DrillBoard.tsx). Tweak here. */
-  --drill-hint: var(--warn);                      /* hint arrows — read once by JS (SVG can't use var()) */
-  --drill-last-move: rgba(255, 221, 0, 0.32);     /* conventional soft yellow, readable on --sq-light/--sq-dark */
-  --drill-selected: rgba(255, 221, 0, 0.5);
-  --drill-target: rgba(0, 0, 0, 0.18);            /* legal-move dots / capture rings */
+  --drill-hint: rgba(12, 11, 10, 0.85);           /* hint arrows: scoreboard black (amber vanishes on maple); read by JS */
+  --drill-last-move: color-mix(in srgb, var(--led) 46%, transparent);
+  --drill-selected: color-mix(in srgb, var(--led) 62%, transparent);
+  --drill-target: rgba(12, 11, 10, 0.2);          /* legal-move dots / capture rings */
   --drill-drop: rgba(255, 255, 255, 0.75);        /* square under a dragged piece */
   --drill-flash: color-mix(in srgb, var(--bad) 70%, transparent);
   --drill-board-size: clamp(280px, calc(100vh - 140px), 560px);
@@ -55,23 +55,35 @@
 .drill-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .drill-tag {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 1px 8px;
-  font-size: 12px; font-weight: 600;
+  padding: 3px 8px 2px;
+  font-family: var(--cond);
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--text-muted);
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: 3px;
 }
 .drill-eco {
   margin-left: auto;
-  font-size: 12px; font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 1px 7px;
-  border-radius: 4px;
+  font: 900 18px/1 var(--led-font);
+  letter-spacing: 0.06em;
+  color: var(--led);
+  background: var(--house);
+  border: 1px solid var(--house-line);
+  padding: 4px 6px 3px;
+  border-radius: 3px;
 }
-.drill-name { font-size: 18px; font-weight: 650; }
+.drill-name {
+  font-family: var(--cond);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
 .drill-target { margin: 0; font-size: 13px; }
-.drill-target .mono { font-size: 12px; }
+.drill-target-eco { font-family: var(--cond); font-weight: 700; letter-spacing: 0.04em; }
 
 .drill-swatch {
   display: inline-block;
@@ -80,8 +92,8 @@
   border: 1px solid var(--text-muted);
   flex: none;
 }
-.drill-swatch.is-white { background: #fff; }
-.drill-swatch.is-black { background: #222; }
+.drill-swatch.is-white { background: var(--bone); }
+.drill-swatch.is-black { background: var(--house); }
 
 .drill-status {
   display: flex; align-items: center; gap: 8px;
@@ -89,12 +101,12 @@
   font-weight: 600;
   border-radius: var(--radius);
   background: var(--surface-2);
-  border-left: 3px solid var(--border);
+  border: 1px solid var(--border);
 }
-.drill-status.tone-good { color: var(--good); border-left-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
-.drill-status.tone-bad  { color: var(--bad);  border-left-color: var(--bad);  background: color-mix(in srgb, var(--bad) 9%, transparent); }
+.drill-status.tone-good { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--border)); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.drill-status.tone-bad  { color: var(--bad);  border-color: color-mix(in srgb, var(--bad) 50%, var(--border));  background: color-mix(in srgb, var(--bad) 9%, transparent); }
 .drill-status.tone-muted { color: var(--text-muted); font-weight: 500; }
-.drill-status.tone-neutral { border-left-color: var(--accent); }
+.drill-status.tone-neutral { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
 
 .drill-detail { margin-top: -6px; font-size: 13px; }
 .drill-detail p { margin: 0; }
@@ -108,7 +120,7 @@
 }
 .drill-feedback p { margin: 0; }
 .drill-feedback-main { font-variant-numeric: tabular-nums; }
-.drill-feedback-san { font-weight: 650; }
+.drill-feedback-san { font-weight: 700; }
 .drill-feedback-reply { font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Where the numbers come from + the explorer's notice (one line). */
@@ -120,8 +132,11 @@
 }
 .drill-source-badge {
   flex: none;
-  padding: 1px 7px;
-  font-weight: 600;
+  padding: 2px 7px 1px;
+  font-family: var(--cond);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--text-muted);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -159,7 +174,6 @@
   padding: 6px 0;
   max-height: 216px;
   overflow-y: auto;
-  font-family: var(--mono);
   font-size: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -180,7 +194,7 @@
   color: var(--text-muted);
 }
 .drill-move.is-trainee { color: var(--text); font-weight: 600; }
-.drill-move.is-last { background: var(--accent-soft); }
+.drill-move.is-last { background: var(--house); color: var(--led); }
 .drill-move.had-mistakes {
   text-decoration: underline dotted var(--bad);
   text-decoration-thickness: 2px;
@@ -213,18 +227,49 @@
   background: color-mix(in srgb, var(--good) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
 }
-.drill-summary h3 { font-size: 16px; color: var(--good); }
+.drill-summary h3 {
+  font-family: var(--cond);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--good);
+}
 .drill-summary p { margin: 0; font-size: 13px; }
 .drill-summary .drill-reached { font-size: 14px; }
-.drill-reached .mono { font-size: 12px; }
+
+/* Run summary: your moves, mistakes and hints on one scoreboard. */
 .drill-stats {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(3, 1fr);
   margin: 0;
+  overflow: hidden;
+  background: var(--house);
+  border: 1px solid var(--house-line);
+  border-radius: var(--radius);
 }
-.drill-stats div { display: flex; flex-direction: column; }
-.drill-stats dt { font-size: 12px; color: var(--text-muted); }
-.drill-stats dd { margin: 0; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.drill-stats dd.is-bad { color: var(--bad); }
+.drill-stats div { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px 8px; }
+.drill-stats div + div { border-left: 1px solid var(--house-line); }
+.drill-stats dt {
+  font-family: var(--cond);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--house-muted);
+}
+.drill-stats dd { margin: 0; font: 900 32px/1 var(--led-font); color: var(--led); }
+.drill-stats dd.is-bad { color: var(--led-bad); }
+
+/* Move counter and mistakes in the run: digits lit on small housing chips. */
+.drill-count { display: inline-flex; align-items: baseline; gap: 5px; color: var(--text-muted); }
+.drill-count .led {
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 5px 1px;
+  border-radius: 3px;
+  background: var(--house);
+}
+.drill-count.is-bad .led { color: var(--led-bad); }
 
 /* ---- Narrow screens: board full width, panel below -------------------------------------- */
 

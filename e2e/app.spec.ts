@@ -147,8 +147,9 @@ test.describe('GambitGym production bundle E2E', () => {
     await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible();
     await page.getByRole('button', { name: 'Review game' }).click();
 
-    await expect(page.getByText('White accuracy')).toBeVisible({ timeout: 25_000 });
-    await expect(page.getByText('Black accuracy')).toBeVisible();
+    await expect(page.getByRole('group', { name: /Accuracy: White \d+\.\d%, Black \d+\.\d%/ })).toBeVisible({
+      timeout: 25_000,
+    });
     await expect(page.getByRole('img', { name: /Game evaluation chart/i })).toBeVisible();
 
     // Jump to 3...Nf6?? blunder and check concrete mate explanation + destination square badge

@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { PgnImportResult, Repertoire } from '../../types';
 import { exportRepertoirePgn, importPgnIntoRepertoire } from '../../lib/repertoire-pgn';
+import { CloseIcon } from '../Icons';
 
 export interface PgnModalProps {
   repertoire: Repertoire;
@@ -86,7 +87,7 @@ export default function PgnModal({ repertoire, onImport, onClose }: PgnModalProp
             </button>
           </div>
           <button type="button" className="rep-modal-close" onClick={onClose} aria-label="Close">
-            ×
+            <CloseIcon />
           </button>
         </div>
 
