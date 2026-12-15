@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Chess } from 'chess.js';
-import { Chessboard, type ChessboardOptions } from 'react-chessboard';
-import type { Color, DrillMode, Opening, OpeningIndex, Repertoire } from '../../types';
+import { Chessboard, type Arrow, type ChessboardOptions, type PieceDropHandlerArgs } from 'react-chessboard';
+import type { Color, DrillMode, GameReviewResult, Opening, OpeningIndex, Repertoire, ReviewedMove } from '../../types';
 import { START_FEN } from '../../lib/chess-utils';
+import { evalWinPercent, formatEval, getSharedEngine } from '../../lib/engine';
+import {
+  TIER_META,
+  deepenReviewedMove,
+  getCachedGameReview,
+  moverWinPercent,
+  parsePgnGame,
+  reviewGame,
+} from '../../lib/game-review';
 import { useLichessAuth } from '../../lib/lichess-auth';
 import {
   addMoveToRepertoire,
@@ -20,6 +29,7 @@ import {
   type RecentGame,
 } from '../../lib/recent-games';
 import { GameAuditCard } from './GameAuditCard';
+import { GameReviewPanel, type LinePreviewState, type RetryMoveState } from './GameReviewPanel';
 import { PrepReportPanel } from './PrepReportPanel';
 import './RecentGamesView.css';
 
@@ -35,6 +45,9 @@ const DARK_SQUARE: CSSProperties = { backgroundColor: 'var(--sq-dark)' };
 const LIGHT_NOTATION: CSSProperties = { color: 'var(--sq-dark)', fontWeight: 600 };
 const DARK_NOTATION: CSSProperties = { color: 'var(--sq-light)', fontWeight: 600 };
 const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(224, 168, 74, 0.38)' };
+const GOOD_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(42, 157, 106, 0.34)' };
+const WARN_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(224, 168, 74, 0.44)' };
+const BAD_MOVE_SQ: CSSProperties = { backgroundColor: 'rgba(192, 57, 43, 0.38)' };
 const BOARD_STYLE: CSSProperties = { borderRadius: 6, boxShadow: 'var(--shadow)' };
 
 function formatRelativeDate(epochMs: number): string {
@@ -104,6 +117,31 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
   const [error, setError] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
 
+  const [pgnOpen, setPgnOpen] = useState(false);
+  const [pgnText, setPgnText] = useState('');
+  const [pgnColor, setPgnColor] = useState<Color>('white');
+
+  const [reviewsByGame, setReviewsByGame] = useState<Record<string, GameReviewResult>>({});
+  const [reviewingGameId, setReviewingGameId] = useState<string | null>(null);
+  const [reviewProgress, setReviewProgress] = useState<{
+    gameId: string;
+    done: number;
+    total: number;
+    moves: ReviewedMove[];
+  } | null>(null);
+  const [reviewErrorState, setReviewErrorState] = useState<{ gameId: string; msg: string } | null>(null);
+  const [deepeningPly, setDeepeningPly] = useState<number | null>(null);
+  const [linePreviewState, setLinePreviewState] = useState<(LinePreviewState & { gameId: string }) | null>(null);
+  const [retryWrap, setRetryWrap] = useState<(RetryMoveState & { gameId: string; fen: string | null }) | null>(null);
+
+  const reviewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      reviewAbortRef.current?.abort();
+    };
+  }, []);
+
   // Sync saved accounts
   useEffect(() => {
     saveGameAccounts(accounts);
@@ -168,10 +206,290 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
 
   const goTo = (target: number) => {
     if (!selectedGame) return;
+    setLinePreviewState(null);
+    setRetryWrap(null);
     setStepState({ id: selectedGame.id, ply: Math.max(0, Math.min(target, selectedGame.moves.length)) });
   };
 
+  useEffect(() => {
+    if (!selectedGame || reviewsByGame[selectedGame.id]) return;
+    let cancelled = false;
+    getCachedGameReview(selectedGame.id).then((cached) => {
+      if (!cancelled && cached && cached.moves.length === selectedGame.moves.length) {
+        setReviewsByGame((prev) => ({ ...prev, [selectedGame.id]: cached }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedGame, reviewsByGame]);
+
+  const reviewError =
+    selectedGame && reviewErrorState?.gameId === selectedGame.id ? reviewErrorState.msg : null;
+  const linePreview =
+    selectedGame && linePreviewState?.gameId === selectedGame.id ? linePreviewState : null;
+  const retryState =
+    selectedGame && retryWrap?.gameId === selectedGame.id ? retryWrap : null;
+  const retryFen = retryState ? retryState.fen : null;
+
+  const activeReview = selectedGame ? (reviewsByGame[selectedGame.id] ?? null) : null;
+  const isAnalyzingSelected = selectedGame ? reviewingGameId === selectedGame.id : false;
+  const activeReviewedMoves = useMemo(
+    () =>
+      activeReview?.moves ??
+      (reviewProgress && selectedGame && reviewProgress.gameId === selectedGame.id
+        ? reviewProgress.moves
+        : []),
+    [activeReview, reviewProgress, selectedGame],
+  );
+  const reviewByPly = useMemo(() => {
+    const map = new Map<number, ReviewedMove>();
+    for (const m of activeReviewedMoves) map.set(m.ply, m);
+    return map;
+  }, [activeReviewedMoves]);
+  const activeReviewedMove = reviewByPly.get(ply) ?? null;
+
+  const handleLoadPgn = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      setError(null);
+      try {
+        const parsed = parsePgnGame(pgnText, index, pgnColor);
+        setGames((prev) => [parsed, ...prev.filter((g) => g.id !== parsed.id)]);
+        setSelectedId(parsed.id);
+        setStepState({ id: parsed.id, ply: parsed.opening?.moves.length ?? 0 });
+        setHasLoaded(true);
+        setPgnOpen(false);
+        setPgnText('');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [pgnText, index, pgnColor],
+  );
+
+  const handleStartReview = useCallback(
+    async (depth: number) => {
+      if (!selectedGame) return;
+      reviewAbortRef.current?.abort();
+      const ctrl = new AbortController();
+      reviewAbortRef.current = ctrl;
+      setReviewingGameId(selectedGame.id);
+      setReviewErrorState(null);
+      setLinePreviewState(null);
+      setRetryWrap(null);
+      setReviewProgress({ gameId: selectedGame.id, done: 0, total: selectedGame.moves.length, moves: [] });
+
+      try {
+        const result = await reviewGame(selectedGame, {
+          depth,
+          skipCache: activeReview?.depth === depth,
+          signal: ctrl.signal,
+          onProgress: (done, total, partial) => {
+            if (ctrl.signal.aborted) return;
+            setReviewProgress({ gameId: selectedGame.id, done, total, moves: partial });
+          },
+        });
+        if (!ctrl.signal.aborted) {
+          setReviewsByGame((prev) => ({ ...prev, [selectedGame.id]: result }));
+          setReviewProgress(null);
+          setReviewingGameId(null);
+        }
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        setReviewErrorState({
+          gameId: selectedGame.id,
+          msg: err instanceof Error ? err.message : String(err),
+        });
+        setReviewingGameId(null);
+      }
+    },
+    [selectedGame, activeReview],
+  );
+
+  const handleCancelReview = useCallback(() => {
+    reviewAbortRef.current?.abort();
+    reviewAbortRef.current = null;
+    setReviewingGameId(null);
+    setReviewProgress(null);
+  }, []);
+
+  const handleDeepenMove = useCallback(
+    async (targetPly: number) => {
+      if (!selectedGame || !activeReview) return;
+      setDeepeningPly(targetPly);
+      setReviewErrorState(null);
+      try {
+        const updated = await deepenReviewedMove(activeReview, targetPly, {
+          bookEndPly: selectedGame.opening?.moves.length ?? 0,
+        });
+        setReviewsByGame((prev) => ({ ...prev, [selectedGame.id]: updated }));
+      } catch (err) {
+        setReviewErrorState({
+          gameId: selectedGame.id,
+          msg: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        setDeepeningPly(null);
+      }
+    },
+    [selectedGame, activeReview],
+  );
+
+  const handleStartPreview = useCallback(
+    (label: string, baseFen: string, sans: string[]) => {
+      if (!selectedGame) return;
+      setRetryWrap(null);
+      setLinePreviewState({
+        gameId: selectedGame.id,
+        label,
+        baseFen,
+        sans,
+        step: Math.min(1, sans.length),
+      });
+    },
+    [selectedGame],
+  );
+
+  const handleStepPreview = useCallback((delta: number) => {
+    setLinePreviewState((prev) =>
+      prev
+        ? { ...prev, step: Math.max(0, Math.min(prev.sans.length, prev.step + delta)) }
+        : null,
+    );
+  }, []);
+
+  const handleToggleRetry = useCallback(
+    (move: ReviewedMove) => {
+      if (!selectedGame) return;
+      setLinePreviewState(null);
+      setRetryWrap((prev) =>
+        prev?.gameId === selectedGame.id && prev.ply === move.ply
+          ? null
+          : {
+              gameId: selectedGame.id,
+              ply: move.ply,
+              status: 'trying',
+              fen: null,
+              feedback: `Find a stronger ${move.color} move instead of ${move.san} by moving a piece on the board.`,
+            },
+      );
+    },
+    [selectedGame],
+  );
+
+  const handleRetryDrop = useCallback(
+    ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+      if (
+        !targetSquare ||
+        !selectedGame ||
+        !retryState ||
+        !activeReviewedMove ||
+        retryState.ply !== activeReviewedMove.ply
+      ) {
+        return false;
+      }
+      const chess = new Chess(activeReviewedMove.fenBefore);
+      let moved;
+      try {
+        moved = chess.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
+      } catch {
+        return false;
+      }
+      const playedUci = `${moved.from}${moved.to}${moved.promotion ?? ''}`;
+      const afterFen = chess.fen();
+      const gameId = selectedGame.id;
+
+      if (playedUci === activeReviewedMove.bestMoveUci) {
+        setRetryWrap({
+          gameId,
+          ply: activeReviewedMove.ply,
+          status: 'solved',
+          fen: afterFen,
+          feedback: `Exact best move! ${moved.san} solves the position cleanly.`,
+        });
+        return true;
+      }
+
+      if (playedUci === activeReviewedMove.uci) {
+        setRetryWrap({
+          gameId,
+          ply: activeReviewedMove.ply,
+          status: 'try-again',
+          fen: afterFen,
+          feedback: `That's the same move (${moved.san}) played in the game — reset and look for a stronger idea.`,
+        });
+        return true;
+      }
+
+      setRetryWrap({
+        gameId,
+        ply: activeReviewedMove.ply,
+        status: 'trying',
+        fen: afterFen,
+        feedback: `Checking ${moved.san} with Stockfish…`,
+      });
+      getSharedEngine()
+        .analyze(afterFen, { depth: 8 })
+        .then((ev) => {
+          const tryWin = moverWinPercent(ev, activeReviewedMove.color);
+          const loss = Math.max(0, activeReviewedMove.winBefore - tryWin);
+          if (loss <= 6) {
+            setRetryWrap({
+              gameId,
+              ply: activeReviewedMove.ply,
+              status: 'solved',
+              fen: afterFen,
+              feedback: `Strong alternative! ${moved.san} keeps the position solid (${formatEval(ev)}).`,
+            });
+          } else {
+            setRetryWrap({
+              gameId,
+              ply: activeReviewedMove.ply,
+              status: 'try-again',
+              fen: afterFen,
+              feedback: `${moved.san} still loses ~${Math.round(loss)}% win chance (${formatEval(ev)}). Compare with ${activeReviewedMove.bestMoveSan}.`,
+            });
+          }
+        })
+        .catch(() => {
+          setRetryWrap({
+            gameId,
+            ply: activeReviewedMove.ply,
+            status: 'try-again',
+            fen: afterFen,
+            feedback: `Tried ${moved.san} — engine's top move here was ${activeReviewedMove.bestMoveSan}.`,
+          });
+        });
+
+      return true;
+    },
+    [selectedGame, retryState, activeReviewedMove],
+  );
+
   const boardState = useMemo(() => {
+    if (linePreview) {
+      const chess = new Chess(linePreview.baseFen);
+      let lastFrom: string | null = null;
+      let lastTo: string | null = null;
+      for (const san of linePreview.sans.slice(0, linePreview.step)) {
+        try {
+          const m = chess.move(san);
+          lastFrom = m.from;
+          lastTo = m.to;
+        } catch {
+          break;
+        }
+      }
+      return { fen: chess.fen(), lastFrom, lastTo };
+    }
+    if (retryState && activeReviewedMove && retryState.ply === activeReviewedMove.ply) {
+      return {
+        fen: retryFen ?? activeReviewedMove.fenBefore,
+        lastFrom: null,
+        lastTo: null,
+      };
+    }
     const chess = new Chess(START_FEN);
     let lastFrom: string | null = null;
     let lastTo: string | null = null;
@@ -188,24 +506,50 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
       }
     }
     return { fen: chess.fen(), lastFrom, lastTo };
-  }, [selectedGame, ply]);
+  }, [selectedGame, ply, linePreview, retryState, retryFen, activeReviewedMove]);
 
   const squareStyles = useMemo(() => {
     const styles: Record<string, CSSProperties> = {};
     if (boardState.lastFrom && boardState.lastTo) {
-      styles[boardState.lastFrom] = LAST_MOVE;
-      styles[boardState.lastTo] = LAST_MOVE;
+      let highlight = LAST_MOVE;
+      if (!linePreview && activeReviewedMove) {
+        const t = activeReviewedMove.tier;
+        if (t === 'blunder' || t === 'miss') highlight = BAD_MOVE_SQ;
+        else if (t === 'mistake' || t === 'inaccuracy') highlight = WARN_MOVE_SQ;
+        else if (t === 'brilliant' || t === 'great' || t === 'best') highlight = GOOD_MOVE_SQ;
+      }
+      styles[boardState.lastFrom] = highlight;
+      styles[boardState.lastTo] = highlight;
     }
     return styles;
-  }, [boardState]);
+  }, [boardState, linePreview, activeReviewedMove]);
+
+  const arrows: Arrow[] = useMemo(() => {
+    if (linePreview || retryState || !activeReviewedMove) return [];
+    const tier = activeReviewedMove.tier;
+    if (tier !== 'inaccuracy' && tier !== 'mistake' && tier !== 'blunder' && tier !== 'miss') {
+      return [];
+    }
+    const uci = activeReviewedMove.bestMoveUci;
+    if (!uci || uci.length < 4 || uci === activeReviewedMove.uci) return [];
+    return [{ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color: '#2a9d6a' }];
+  }, [linePreview, retryState, activeReviewedMove]);
+
+  const retryingHere = Boolean(
+    retryState && activeReviewedMove && retryState.ply === activeReviewedMove.ply && retryState.status !== 'solved',
+  );
+  const retryTurnChar = activeReviewedMove?.color === 'black' ? 'b' : 'w';
 
   const boardOptions: ChessboardOptions = {
     id: 'recent-game-preview',
     position: boardState.fen,
     boardOrientation: selectedGame?.userColor ?? 'white',
-    allowDragging: false,
+    allowDragging: retryingHere,
+    canDragPiece: ({ piece }) => retryingHere && piece.pieceType.startsWith(retryTurnChar),
+    onPieceDrop: handleRetryDrop,
     allowDrawingArrows: false,
     squareStyles,
+    arrows,
     boardStyle: BOARD_STYLE,
     lightSquareStyle: LIGHT_SQUARE,
     darkSquareStyle: DARK_SQUARE,
@@ -213,6 +557,9 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
     darkSquareNotationStyle: DARK_NOTATION,
     animationDurationInMs: 120,
   };
+
+  const boardEvalPct = activeReviewedMove ? evalWinPercent(activeReviewedMove.evalAfter) : 50;
+  const boardEvalText = activeReviewedMove ? formatEval(activeReviewedMove.evalAfter) : null;
 
   const trainableOpening = selectedGame ? openingForGame(selectedGame) : null;
   const bookEndPly = selectedGame?.opening?.moves.length ?? 0;
@@ -249,7 +596,48 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
         <button type="submit" className="primary" disabled={loading || !username.trim()}>
           {loading ? 'Loading…' : 'Load last games'}
         </button>
+
+        <button
+          type="button"
+          className={pgnOpen ? 'active' : ''}
+          onClick={() => setPgnOpen((v) => !v)}
+        >
+          {pgnOpen ? 'Close PGN' : 'Paste PGN'}
+        </button>
       </form>
+
+      {pgnOpen && (
+        <form className="rg-pgn-box" onSubmit={handleLoadPgn}>
+          <textarea
+            value={pgnText}
+            onChange={(e) => setPgnText(e.target.value)}
+            rows={4}
+            placeholder="Paste any chess game PGN here to run full move-by-move Game Review…"
+            aria-label="Game PGN"
+          />
+          <div className="rg-pgn-foot">
+            <div className="rg-platforms" role="group" aria-label="Your color in pasted game">
+              <button
+                type="button"
+                className={pgnColor === 'white' ? 'active' : ''}
+                onClick={() => setPgnColor('white')}
+              >
+                White
+              </button>
+              <button
+                type="button"
+                className={pgnColor === 'black' ? 'active' : ''}
+                onClick={() => setPgnColor('black')}
+              >
+                Black
+              </button>
+            </div>
+            <button type="submit" className="primary" disabled={!pgnText.trim()}>
+              Load PGN
+            </button>
+          </div>
+        </form>
+      )}
 
       {error && <div className="rg-error">{error}</div>}
 
@@ -359,6 +747,14 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
 
               <div className="rg-detail-body">
                 <div className="rg-board-col">
+                  {boardEvalText && (
+                    <div className="rg-eval-strip" aria-label={`Position evaluation ${boardEvalText}`}>
+                      <div className="rg-eval-track">
+                        <div className="rg-eval-white" style={{ width: `${boardEvalPct}%` }} />
+                      </div>
+                      <span className="rg-eval-val mono">{boardEvalText}</span>
+                    </div>
+                  )}
                   <div className="rg-board-wrap">
                     <Chessboard options={boardOptions} />
                   </div>
@@ -394,6 +790,31 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                 </div>
 
                 <div className="rg-side">
+                  <GameReviewPanel
+                    game={selectedGame}
+                    ply={ply}
+                    review={activeReview}
+                    analyzing={isAnalyzingSelected}
+                    progress={
+                      reviewProgress && reviewProgress.gameId === selectedGame.id ? reviewProgress : null
+                    }
+                    error={reviewError}
+                    deepeningPly={deepeningPly}
+                    linePreview={linePreview}
+                    retryState={retryState}
+                    onStartReview={handleStartReview}
+                    onCancelReview={handleCancelReview}
+                    onDeepenMove={handleDeepenMove}
+                    onJumpToPly={goTo}
+                    onStartPreview={handleStartPreview}
+                    onStepPreview={handleStepPreview}
+                    onStopPreview={() => setLinePreviewState(null)}
+                    onToggleRetry={handleToggleRetry}
+                    onPlayFromHere={
+                      onPlayEngine ? (moves) => onPlayEngine(moves, selectedGame.userColor) : undefined
+                    }
+                  />
+
                   <GameAuditCard
                     game={selectedGame}
                     repertoires={repertoires}
@@ -442,20 +863,27 @@ export default function RecentGamesView({ index, onTrain, onRepVariations, onPla
                   <div className="rg-moves-card">
                     <h3>Game moves</h3>
                     <div className="rg-moves-list mono">
-                      {selectedGame.moves.slice(0, 40).map((san, idx) => (
-                        <button
-                          key={`${idx}-${san}`}
-                          type="button"
-                          className={`rg-move-btn ${idx + 1 === ply ? 'current' : ''} ${idx < bookEndPly ? 'in-book' : ''}`}
-                          onClick={() => goTo(idx + 1)}
-                        >
-                          {idx % 2 === 0 ? `${idx / 2 + 1}. ` : ''}
-                          {san}
-                        </button>
-                      ))}
-                      {selectedGame.moves.length > 40 && (
-                        <span className="muted"> …+{selectedGame.moves.length - 40} plies</span>
-                      )}
+                      {selectedGame.moves.map((san, idx) => {
+                        const reviewed = reviewByPly.get(idx + 1);
+                        const tierClass = reviewed ? `tier-${reviewed.tier}` : '';
+                        return (
+                          <button
+                            key={`${idx}-${san}`}
+                            type="button"
+                            className={`rg-move-btn ${idx + 1 === ply ? 'current' : ''} ${idx < bookEndPly ? 'in-book' : ''} ${tierClass}`}
+                            onClick={() => goTo(idx + 1)}
+                            title={reviewed ? `${TIER_META[reviewed.tier].label}: ${reviewed.headline}` : undefined}
+                          >
+                            {idx % 2 === 0 ? `${idx / 2 + 1}. ` : ''}
+                            {san}
+                            {reviewed && reviewed.tier !== 'book' && reviewed.tier !== 'good' && reviewed.tier !== 'excellent' && (
+                              <span className={`rg-move-sym is-${reviewed.tier}`}>
+                                {TIER_META[reviewed.tier].symbol}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

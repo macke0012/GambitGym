@@ -420,6 +420,36 @@ describe('StockfishEngine', () => {
 
     engine.dispose();
   });
+
+  it('collects MultiPV lines when multiPv > 1 and resets back to 1', async () => {
+    vi.stubGlobal('Worker', MockWorker);
+    const engine = new StockfishEngine();
+    const p1 = engine.analyze(START_FEN, { depth: 8, multiPv: 2 });
+    const w = MockWorker.instances[0];
+    w.emitMessage('uciok');
+    w.emitMessage('readyok');
+    await flushMicrotasks();
+
+    expect(w.sent).toContain('setoption name MultiPV value 2');
+    w.emitMessage('info depth 8 multipv 1 score cp 35 pv e2e4 e7e5');
+    w.emitMessage('info depth 8 multipv 2 score cp 12 pv d2d4 d7d5');
+    w.emitMessage('bestmove e2e4 ponder e7e5');
+
+    const res = await p1;
+    expect(res.bestMoveUci).toBe('e2e4');
+    expect(res.topLines).toHaveLength(2);
+    expect(res.topLines?.[0]).toMatchObject({ bestMoveUci: 'e2e4', cp: 35 });
+    expect(res.topLines?.[1]).toMatchObject({ bestMoveUci: 'd2d4', cp: 12 });
+
+    const p2 = engine.analyze(START_FEN, { depth: 6 });
+    await flushMicrotasks();
+    expect(w.sent).toContain('setoption name MultiPV value 1');
+    w.emitMessage('info depth 6 score cp 20 pv c2c4\nbestmove c2c4');
+    const res2 = await p2;
+    expect(res2.topLines).toBeUndefined();
+
+    engine.dispose();
+  });
 });
 
 describe('useEngineEval (SSR render)', () => {

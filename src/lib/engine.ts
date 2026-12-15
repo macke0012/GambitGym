@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { EngineEval } from '../types';
+import type { EngineEval, EngineEvalLine } from '../types';
 
 export interface AnalyzeOptions {
   depth?: number;
   skillLevel?: number;
+  multiPv?: number;
   signal?: AbortSignal;
 }
 
@@ -114,9 +115,11 @@ interface QueuedJob {
   sideToMove: 'w' | 'b';
   depth: number;
   skillLevel: number;
+  multiPv: number;
   signal?: AbortSignal;
   aborted: boolean;
   latest: Partial<EngineEval>;
+  pvLines: Map<number, Partial<EngineEvalLine>>;
   resolve: (ev: EngineEval) => void;
   reject: (err: unknown) => void;
   cleanupSignal?: () => void;
@@ -135,6 +138,7 @@ export class StockfishEngine {
   private resolveInit: (() => void) | null = null;
   private rejectInit: ((err: unknown) => void) | null = null;
   private currentSkillLevel = DEFAULT_SKILL_LEVEL;
+  private currentMultiPv = 1;
   private queue: QueuedJob[] = [];
   private activeJob: QueuedJob | null = null;
 
@@ -213,22 +217,37 @@ export class StockfishEngine {
     if (!job) return;
 
     if (line.startsWith('info ')) {
-      if (/\bmultipv\s+(?!1\b)\d+/.test(line)) return;
+      const pvMatch = /\bmultipv\s+(\d+)\b/.exec(line);
+      const pvIndex = pvMatch ? Number.parseInt(pvMatch[1], 10) : 1;
+      if (pvIndex > job.multiPv) return;
+
       const parsed = parseUciInfo(line, job.sideToMove);
       if (!parsed) return;
 
+      const target =
+        pvIndex === 1
+          ? job.latest
+          : (job.pvLines.get(pvIndex) ?? (() => {
+              const entry: Partial<EngineEvalLine> = {};
+              job.pvLines.set(pvIndex, entry);
+              return entry;
+            })());
+
       if (parsed.depth !== undefined) {
-        job.latest.depth = parsed.depth;
+        target.depth = parsed.depth;
       }
       if ('cp' in parsed || 'mate' in parsed) {
-        job.latest.cp = parsed.cp ?? null;
-        job.latest.mate = parsed.mate ?? null;
+        target.cp = parsed.cp ?? null;
+        target.mate = parsed.mate ?? null;
       }
       if (parsed.pvUci !== undefined) {
-        job.latest.pvUci = parsed.pvUci;
+        target.pvUci = parsed.pvUci;
         if (parsed.bestMoveUci !== undefined) {
-          job.latest.bestMoveUci = parsed.bestMoveUci;
+          target.bestMoveUci = parsed.bestMoveUci;
         }
+      }
+      if (pvIndex === 1) {
+        job.pvLines.set(1, job.latest);
       }
       return;
     }
@@ -243,13 +262,31 @@ export class StockfishEngine {
       this.activeJob = null;
 
       if (!job.aborted) {
-        job.resolve({
+        const result: EngineEval = {
           cp: job.latest.cp ?? null,
           mate: job.latest.mate ?? null,
           depth: job.latest.depth ?? 0,
           bestMoveUci,
           pvUci: job.latest.pvUci ?? [],
-        });
+        };
+        if (job.multiPv > 1) {
+          const topLines: EngineEvalLine[] = [];
+          const sortedIndices = [...job.pvLines.keys()].sort((a, b) => a - b);
+          for (const idx of sortedIndices) {
+            const lineData = job.pvLines.get(idx);
+            const uci = idx === 1 ? bestMoveUci : (lineData?.bestMoveUci ?? '');
+            if (!uci) continue;
+            topLines.push({
+              cp: lineData?.cp ?? null,
+              mate: lineData?.mate ?? null,
+              depth: lineData?.depth ?? result.depth,
+              bestMoveUci: uci,
+              pvUci: lineData?.pvUci ?? [uci],
+            });
+          }
+          if (topLines.length > 0) result.topLines = topLines;
+        }
+        job.resolve(result);
       }
 
       void this.drainQueue();
@@ -270,6 +307,7 @@ export class StockfishEngine {
     this.resolveInit = null;
     this.rejectInit = null;
     this.currentSkillLevel = DEFAULT_SKILL_LEVEL;
+    this.currentMultiPv = 1;
 
     const active = this.activeJob;
     this.activeJob = null;
@@ -333,6 +371,10 @@ export class StockfishEngine {
       this.worker.postMessage(`setoption name Skill Level value ${job.skillLevel}`);
       this.currentSkillLevel = job.skillLevel;
     }
+    if (job.multiPv !== this.currentMultiPv) {
+      this.worker.postMessage(`setoption name MultiPV value ${job.multiPv}`);
+      this.currentMultiPv = job.multiPv;
+    }
 
     this.worker.postMessage(`position fen ${job.fen}`);
     this.worker.postMessage(`go depth ${job.depth}`);
@@ -357,6 +399,7 @@ export class StockfishEngine {
       opts?.skillLevel !== undefined
         ? Math.max(0, Math.min(20, Math.round(opts.skillLevel)))
         : DEFAULT_SKILL_LEVEL;
+    const multiPv = Math.max(1, Math.min(5, Math.round(opts?.multiPv ?? 1)));
 
     return new Promise<EngineEval>((resolve, reject) => {
       const job: QueuedJob = {
@@ -364,9 +407,11 @@ export class StockfishEngine {
         sideToMove,
         depth,
         skillLevel,
+        multiPv,
         signal: opts?.signal,
         aborted: false,
         latest: {},
+        pvLines: new Map(),
         resolve,
         reject,
       };

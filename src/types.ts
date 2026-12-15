@@ -215,6 +215,14 @@ export interface SrsCardRecord {
 // Phase 5: Stockfish engine evaluation
 // ---------------------------------------------------------------------------------------------
 
+export interface EngineEvalLine {
+  cp: number | null;
+  mate: number | null;
+  depth: number;
+  bestMoveUci: string;
+  pvUci: string[];
+}
+
 /** Evaluation score from White's perspective. */
 export interface EngineEval {
   /** Centipawns from White's perspective (null when mate is forced). */
@@ -224,11 +232,65 @@ export interface EngineEval {
   depth: number;
   bestMoveUci: string;
   pvUci: string[];
+  /** Additional MultiPV lines when requested with `multiPv > 1` (index 0 = best move). */
+  topLines?: EngineEvalLine[];
 }
 
 // ---------------------------------------------------------------------------------------------
-// Phase 6: repertoire game audit
+// Phase 6: repertoire game audit & full game review
 // ---------------------------------------------------------------------------------------------
+
+export type MoveTier =
+  | 'book'
+  | 'brilliant'
+  | 'great'
+  | 'best'
+  | 'excellent'
+  | 'good'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'blunder'
+  | 'miss';
+
+export interface ReviewedMove {
+  /** 1-based ply index matching the board position right after this move. */
+  ply: number;
+  moveNumber: number;
+  color: Color;
+  san: string;
+  uci: string;
+  from: string;
+  to: string;
+  fenBefore: string;
+  fenAfter: string;
+  tier: MoveTier;
+  evalBefore: EngineEval;
+  evalAfter: EngineEval;
+  /** Mover's expected win% (0..100) before the move. */
+  winBefore: number;
+  /** Mover's expected win% (0..100) after the move. */
+  winAfter: number;
+  /** Non-negative expected win% drop caused by this move. */
+  winLoss: number;
+  bestMoveUci: string;
+  bestMoveSan: string;
+  bestPvSan: string[];
+  refutationPvSan: string[];
+  headline: string;
+  explanation: string;
+  tacticalTags: string[];
+}
+
+export interface GameReviewResult {
+  gameId: string;
+  depth: number;
+  whiteAccuracy: number;
+  blackAccuracy: number;
+  whiteCounts: Record<MoveTier, number>;
+  blackCounts: Record<MoveTier, number>;
+  moves: ReviewedMove[];
+  completedAt: number;
+}
 
 export type GameAuditStatus = 'on-book' | 'user-deviated' | 'opponent-novelty' | 'no-repertoire';
 

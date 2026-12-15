@@ -28,6 +28,7 @@ describe('RecentGamesView smoke test', () => {
     expect(html).toContain('Lichess');
     expect(html).toContain('Chess.com');
     expect(html).toContain('Load last games');
+    expect(html).toContain('Paste PGN');
     expect(html).toContain('Check your recent games');
   });
 });

@@ -122,4 +122,34 @@ test.describe('GambitGym production bundle E2E', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('reviews a pasted PGN game in My Games with move tiers, accuracy, and explanations', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Main sections' }).getByRole('button', { name: 'My Games' }).click();
+
+    await page.getByRole('button', { name: 'Paste PGN' }).click();
+    await page.getByLabel('Game PGN').fill('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#');
+    await page.getByRole('button', { name: 'Load PGN' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Game Review' })).toBeVisible();
+    await page.getByRole('button', { name: 'Review game' }).click();
+
+    await expect(page.getByText('White accuracy')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('Black accuracy')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Game evaluation chart/i })).toBeVisible();
+
+    // Jump to 3...Nf6?? blunder and check concrete mate explanation
+    await page.locator('.rg-moves-card button', { hasText: 'Nf6' }).click();
+    await expect(page.locator('.gr-why')).toContainText(/mate/i);
+
+    expect(errors).toEqual([]);
+  });
 });
