@@ -121,6 +121,30 @@
   gap: 8px;
 }
 
+.acm-oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 600;
+}
+
+.acm-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.acm-divider::before,
+.acm-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 .acm-user-row {
   display: flex;
   flex-direction: column;

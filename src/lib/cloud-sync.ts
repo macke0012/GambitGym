@@ -286,6 +286,19 @@ function sessionFromAuthResponse(body: SupabaseAuthResponse, fallbackEmail?: str
   };
 }
 
+export type CloudOAuthProvider = 'google';
+
+function browserOriginRedirectParam(): string {
+  try {
+    if (typeof window !== 'undefined' && /^https?:$/.test(window.location?.protocol ?? '')) {
+      return `redirect_to=${encodeURIComponent(window.location.origin)}`;
+    }
+  } catch {
+    // non-browser environment
+  }
+  return '';
+}
+
 export async function signUpWithEmail(
   email: string,
   password: string,
@@ -294,14 +307,8 @@ export async function signUpWithEmail(
   const cfg = requireConfig(opts.config);
   const fetchImpl = opts.fetchFn ?? fetch;
 
-  let redirectQuery = '';
-  try {
-    if (typeof window !== 'undefined' && /^https?:$/.test(window.location?.protocol ?? '')) {
-      redirectQuery = `?redirect_to=${encodeURIComponent(window.location.origin)}`;
-    }
-  } catch {
-    // non-browser environment
-  }
+  const redirectParam = browserOriginRedirectParam();
+  const redirectQuery = redirectParam ? `?${redirectParam}` : '';
 
   const res = await fetchImpl(`${cfg.url}/auth/v1/signup${redirectQuery}`, {
     method: 'POST',
@@ -322,6 +329,43 @@ export async function signUpWithEmail(
     return { session: loadCloudSession(), needsEmailConfirmation: false };
   }
   return { session: null, needsEmailConfirmation: true };
+}
+
+/**
+ * Checks which social OAuth providers are currently enabled on the Supabase project
+ * so the UI only offers buttons that are configured server-side.
+ */
+export async function fetchEnabledOAuthProviders(
+  opts: CloudCallOptions = {},
+): Promise<CloudOAuthProvider[]> {
+  const cfg = opts.config ?? getCloudConfig();
+  if (!cfg) return [];
+  const fetchImpl = opts.fetchFn ?? fetch;
+  try {
+    const res = await fetchImpl(`${cfg.url}/auth/v1/settings`, {
+      headers: { apikey: cfg.anonKey },
+    });
+    if (!res.ok) return [];
+    const body = (await res.json().catch(() => null)) as {
+      external?: Record<string, boolean>;
+    } | null;
+    const providers: CloudOAuthProvider[] = [];
+    if (body?.external?.google === true) providers.push('google');
+    return providers;
+  } catch {
+    return [];
+  }
+}
+
+/** Starts a Supabase OAuth redirect flow (e.g. Google) back to the current origin. */
+export function startOAuthSignIn(
+  provider: CloudOAuthProvider,
+  opts: CloudCallOptions = {},
+): void {
+  const cfg = requireConfig(opts.config);
+  const redirectParam = browserOriginRedirectParam();
+  const query = [`provider=${encodeURIComponent(provider)}`, redirectParam].filter(Boolean).join('&');
+  window.location.assign(`${cfg.url}/auth/v1/authorize?${query}`);
 }
 
 function cleanCloudAuthUrl() {

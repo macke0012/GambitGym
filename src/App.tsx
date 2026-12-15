@@ -46,8 +46,8 @@ export default function App() {
           setCloudBanner({
             kind: 'ok',
             text: res.email
-              ? `Email confirmed — signed in as ${res.email} and synced.`
-              : 'Email confirmed — signed in and synced.',
+              ? `Signed in as ${res.email} and synced.`
+              : 'Signed in and synced.',
           });
         } else if (isCloudConfigured() && loadCloudSession()) {
           syncWithCloud().catch(() => {});

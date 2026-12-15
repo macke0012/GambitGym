@@ -31,7 +31,7 @@ npm run build      # production build into dist/
 - **Explorer stats**: `src/lib/explorer.ts` fetches from `explorer.lichess.ovh` (`masters` anonymously, `lichess` players with optional OAuth PKCE or pasted token), with `lichess → masters → book` fallback, request queuing, and memory + IndexedDB caching.
 - **Local persistence & optional cloud accounts** (`src/lib/study-progress.ts`, `src/lib/cloud-sync.ts`, `src/components/account/AccountMenu.tsx`):
   - Studies, notes, and variation mastery progress are always saved locally in `localStorage`, with one-click JSON backup export/import.
-  - To enable optional email account creation and cross-device cloud sync, run `supabase/schema.sql` in a Supabase project and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Add your app URL (e.g. `https://gambitgym-green.vercel.app`) to Supabase **Authentication → URL Configuration → Redirect URLs**, and optionally paste `supabase/templates/confirm-signup.html` into **Authentication → Email Templates → Confirm sign up**.
+  - To enable optional email or Google OAuth account creation and cross-device cloud sync, run `supabase/schema.sql` in a Supabase project and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Add your app URL (e.g. `https://gambitgym-green.vercel.app`) to Supabase **Authentication → URL Configuration → Redirect URLs** (and optionally enable **Google** under **Authentication → Sign In / Providers** or paste `supabase/templates/confirm-signup.html` into **Email Templates → Confirm sign up**).
 
 ## Deploy & CI/CD Pipeline
 

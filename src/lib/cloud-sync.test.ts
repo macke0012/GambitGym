@@ -7,12 +7,14 @@ import { loadStudyProgress, recordVariationResult } from './study-progress';
 import {
   completeCloudAuthFromUrl,
   exportLocalBackup,
+  fetchEnabledOAuthProviders,
   importLocalBackup,
   loadCloudSession,
   mergeRepertoires,
   signInWithEmail,
   signOutCloud,
   signUpWithEmail,
+  startOAuthSignIn,
   type CloudConfig,
 } from './cloud-sync';
 
@@ -341,5 +343,32 @@ describe('cloud-sync', () => {
       'Email link is invalid or has expired',
     );
     expect(cleaned).toBe('/');
+  });
+
+  it('discovers enabled OAuth providers from Supabase settings and starts Google OAuth redirect', async () => {
+    const enabledFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ external: { google: true, email: true } }), { status: 200 });
+    expect(await fetchEnabledOAuthProviders({ config: TEST_CFG, fetchFn: enabledFetch })).toEqual([
+      'google',
+    ]);
+
+    const disabledFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ external: { google: false, email: true } }), { status: 200 });
+    expect(await fetchEnabledOAuthProviders({ config: TEST_CFG, fetchFn: disabledFetch })).toEqual([]);
+
+    let assignedUrl = '';
+    vi.stubGlobal('window', {
+      location: {
+        protocol: 'https:',
+        origin: 'https://gambitgym-green.vercel.app',
+        assign: (url: string) => {
+          assignedUrl = url;
+        },
+      },
+    });
+    startOAuthSignIn('google', { config: TEST_CFG });
+    expect(assignedUrl).toBe(
+      'https://example.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fgambitgym-green.vercel.app',
+    );
   });
 });
