@@ -20,14 +20,17 @@ alter table public.user_sync
 
 alter table public.user_sync enable row level security;
 
+drop policy if exists "Users can read their own sync row" on public.user_sync;
 create policy "Users can read their own sync row"
   on public.user_sync for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert their own sync row" on public.user_sync;
 create policy "Users can insert their own sync row"
   on public.user_sync for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update their own sync row" on public.user_sync;
 create policy "Users can update their own sync row"
   on public.user_sync for update
   using (auth.uid() = user_id)
