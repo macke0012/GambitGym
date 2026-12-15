@@ -496,6 +496,34 @@ export default function ReviewView({ index, onOpenRepertoire }: ReviewViewProps)
 
   return (
     <div className="rv">
+      <div className="rv-intro">
+        <div className="rv-intro-main">
+          <h2>Spaced Repetition Review</h2>
+          <p className="muted">
+            Every position in your saved repertoires where it’s your turn becomes a flashcard. Find the right move
+            from memory and rate how easy it was — missed moves return soon, while mastered moves are spaced days or
+            weeks apart.
+          </p>
+        </div>
+        <details className="rv-how">
+          <summary>How it works</summary>
+          <ul>
+            <li>
+              <strong>Cards come from Repertoires:</strong> build or import lines in <em>Repertoire</em> (or click{' '}
+              <em>Build &amp; rep all variations</em> on any opening) to populate flashcards automatically.
+            </li>
+            <li>
+              <strong>FSRS scheduling:</strong> after playing the move, grade it <strong>Again (1)</strong>,{' '}
+              <strong>Hard (2)</strong>, <strong>Good (3)</strong>, or <strong>Easy (4)</strong> based on recall.
+            </li>
+            <li>
+              <strong>Train variations vs Review:</strong> <em>Train variations</em> drills full lines end-to-end;{' '}
+              <em>Review</em> tests just the positions due today across all your repertoires.
+            </li>
+          </ul>
+        </details>
+      </div>
+
       <div className="rv-summary" aria-label="Review summary">
         <div className="rv-stat">
           <span className="rv-stat-label muted">Due today</span>
@@ -528,25 +556,22 @@ export default function ReviewView({ index, onOpenRepertoire }: ReviewViewProps)
         />
       ) : (
         <section className="rv-caught-up" aria-label="Review queue complete">
-          <h2>All caught up!</h2>
+          <h2>{allCards.length === 0 ? 'No review cards yet' : 'All caught up!'}</h2>
           <p className="muted">
             {allCards.length === 0
-              ? 'No flashcards yet. Add moves to a repertoire to start spaced repetition.'
+              ? 'Cards are generated automatically from your Repertoires (one card for each position where it is your turn). Add moves or auto-build variations in a repertoire to start spaced repetition.'
               : `You have no cards due right now across ${allCards.length} ${
                   allCards.length === 1 ? 'card' : 'cards'
                 }.`}
           </p>
           <div className="rv-caught-up-actions">
-            <button
-              type="button"
-              className="primary"
-              onClick={handlePracticeAhead}
-              disabled={allCards.length === 0}
-            >
-              Practice ahead
-            </button>
+            {allCards.length > 0 && (
+              <button type="button" className="primary" onClick={handlePracticeAhead}>
+                Practice ahead
+              </button>
+            )}
             {onOpenRepertoire && (
-              <button type="button" onClick={onOpenRepertoire}>
+              <button type="button" className={allCards.length === 0 ? 'primary' : ''} onClick={onOpenRepertoire}>
                 Open Repertoire
               </button>
             )}

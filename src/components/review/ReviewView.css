@@ -9,6 +9,43 @@
   --hm-4: var(--accent);
 }
 
+.rv-intro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rv-intro-main h2 {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+
+.rv-intro-main p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.rv-how summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.rv-how ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 @media (prefers-color-scheme: dark) {
   .rv {
     --hm-1: rgba(95, 185, 138, 0.25);

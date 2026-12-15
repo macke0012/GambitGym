@@ -42,13 +42,14 @@ describe('ReviewView smoke test', () => {
   it('renders summary strip, caught-up card, and 12-week heatmap when no cards are due', () => {
     const html = renderToString(<ReviewView index={emptyIndex} onOpenRepertoire={() => {}} />);
 
+    expect(html).toContain('Spaced Repetition Review');
+    expect(html).toContain('How it works');
     expect(html).toContain('Due today');
     expect(html).toContain('Total cards');
     expect(html).toContain('Mastered');
     expect(html).toContain('Streak');
     expect(html).toContain('0 days');
-    expect(html).toContain('All caught up!');
-    expect(html).toContain('Practice ahead');
+    expect(html).toContain('No review cards yet');
     expect(html).toContain('Open Repertoire');
     expect(html).toContain('Progress Heatmap');
 
