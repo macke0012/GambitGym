@@ -5,6 +5,78 @@ export interface AboutPageProps {
   onNavigate: (section: AppSection | 'home') => void;
 }
 
+interface FeatureGuideItem {
+  id: string;
+  section?: AppSection;
+  badge: string;
+  title: string;
+  what: string;
+  how: string;
+  why: string;
+  ctaLabel?: string;
+}
+
+const FEATURES: readonly FeatureGuideItem[] = [
+  {
+    id: 'openings',
+    section: 'openings',
+    badge: 'Explore',
+    title: 'Openings Browser & Explorer',
+    what: 'Browse 3,865 ECO-classified lines by family, ECO code, or move order alongside live Masters and Lichess player statistics.',
+    how: 'Filter or search an opening, inspect candidate moves, then launch Learn exact line, Explore real-player moves, or Build & rep all variations.',
+    why: 'Learn the sidelines real opponents actually reach instead of wasting hours memorizing rare engine lines.',
+    ctaLabel: 'Open Openings',
+  },
+  {
+    id: 'repertoire',
+    section: 'repertoire',
+    badge: 'Build & Drill',
+    title: 'Repertoire Builder & Variation Trainer',
+    what: 'Organize White and Black lines into EPD-keyed trees where transpositions merge automatically, complete with position notes, gap detection, starter packs, and PGN import/export.',
+    how: 'Crawl common branches from player data or add custom moves, then drill every variation sequentially until completed mistake-free.',
+    why: 'Real games diverge early; drilling all high-frequency replies turns hesitation into automatic recall.',
+    ctaLabel: 'Open Repertoire',
+  },
+  {
+    id: 'review',
+    section: 'review',
+    badge: 'Retain',
+    title: 'Spaced Repetition (FSRS Review)',
+    what: 'Converts every repertoire position into an interactive flashcard scheduled by FSRS intervals with a daily due queue and 12-week activity heatmap.',
+    how: 'When due cards appear on the Review badge, play the expected move on the board and rate your recall (Again, Hard, Good, or Easy).',
+    why: 'Cramming once fades quickly; testing positions right before you forget locks lines into long-term memory.',
+    ctaLabel: 'Open Review',
+  },
+  {
+    id: 'engine',
+    section: 'engine',
+    badge: 'Practice',
+    title: 'Engine Lab (Stockfish 19 WASM)',
+    what: 'Runs Stockfish 19 Lite locally in a Web Worker with a live evaluation bar, configurable Skill Level (1–20), and Punish the Mistake mode.',
+    how: 'Pick a color and strength or jump straight from an opening or game position to play out the resulting middlegame.',
+    why: 'Knowing the first 8 moves only pays off if you practice handling the pawn structures and plans afterward.',
+    ctaLabel: 'Open Engine',
+  },
+  {
+    id: 'games',
+    section: 'games',
+    badge: 'Analyze',
+    title: 'My Games, Prep Audit & Game Review',
+    what: 'Loads recent games from Lichess or Chess.com (or any pasted PGN), audits where prep ended, and runs a local Stockfish MultiPV Game Review with accuracy rings, eval chart, corner tier badges (!!, !, ★, ?!, ?, ✕, ??), and concrete tactical explanations.',
+    how: 'Load games or paste a PGN, click Review game, step with ←/→ keys to read why mistakes happened (forks, pins, mates, hanging pieces), preview refutations, or click Retry move on board.',
+    why: 'Connects study directly to your real results and explains the concrete reason behind each mistake rather than showing a bare label.',
+    ctaLabel: 'Open My Games',
+  },
+  {
+    id: 'sync',
+    badge: 'Privacy-First',
+    title: 'Local-First Storage, Theme & Optional Sync',
+    what: 'Keeps repertoires, mastery, FSRS schedules, and cached reviews in localStorage / IndexedDB, with 1-click JSON backups, a Dark/Light header toggle, and optional email or Google cloud sync.',
+    how: 'Start training immediately without signing up, export a JSON backup anytime, or open Save / Sync in the header to merge progress across devices.',
+    why: 'Zero forced logins, zero tracking, and zero paywalls — your chess notes and training data remain yours.',
+  },
+];
+
 export default function AboutPage({ onNavigate }: AboutPageProps) {
   return (
     <div className="ab">
@@ -18,12 +90,57 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
         </p>
       </section>
 
+      <section className="ab-section" aria-labelledby="ab-guide-heading">
+        <div className="ab-section-head">
+          <h2 id="ab-guide-heading">Features, how to use them &amp; why they’re here</h2>
+          <p className="muted">
+            Every section connects into one training loop: discover lines, drill variations, retain with FSRS, play vs Stockfish, and review real games.
+          </p>
+        </div>
+
+        <div className="ab-guide-grid">
+          {FEATURES.map((item) => (
+            <article key={item.id} className="ab-feature-card">
+              <div className="ab-feature-top">
+                <span className="ab-badge">{item.badge}</span>
+                <h3>{item.title}</h3>
+              </div>
+
+              <dl className="ab-dl">
+                <div>
+                  <dt>What it does</dt>
+                  <dd className="muted">{item.what}</dd>
+                </div>
+                <div>
+                  <dt>How to use it</dt>
+                  <dd className="muted">{item.how}</dd>
+                </div>
+                <div>
+                  <dt>Why it’s there</dt>
+                  <dd className="muted">{item.why}</dd>
+                </div>
+              </dl>
+
+              {item.section && item.ctaLabel && (
+                <button
+                  type="button"
+                  className="ab-feature-cta"
+                  onClick={() => onNavigate(item.section!)}
+                >
+                  {item.ctaLabel} →
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
       <div className="ab-grid">
         <article className="ab-card">
           <h2>Vibecoded &amp; Open Source</h2>
           <p className="muted">
-            GambitGym is <strong>vibecoded</strong> and completely <strong>open source</strong> on GitHub. It runs 100%
-            in your browser with no required backend, no tracking, and no paywalled lines.
+            GambitGym is <strong>vibecoded</strong> and completely <strong>open source</strong> on GitHub. Everything runs
+            in your browser with offline PWA caching, no tracking, and no paywalled lines.
           </p>
         </article>
 
@@ -38,7 +155,7 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
               href="https://github.com/macke0012/GambitGym"
               target="_blank"
               rel="noreferrer"
-              style={{ color: 'var(--accent)', fontWeight: 600, textDecoration: 'none' }}
+              className="ab-gh-link"
             >
               View &amp; contribute on GitHub ↗
             </a>
@@ -66,8 +183,8 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
               </a>
             </li>
             <li>
-              <strong>Stack:</strong> React, TypeScript, Vite, <code>chess.js</code> &amp;{' '}
-              <code>react-chessboard</code>
+              <strong>Stack:</strong> React, TypeScript, Vite, <code>chess.js</code>,{' '}
+              <code>react-chessboard</code>, <code>ts-fsrs</code> &amp; Stockfish 19 WASM
             </li>
           </ul>
         </article>
@@ -78,7 +195,7 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
           Browse openings
         </button>
         <button type="button" onClick={() => onNavigate('games')}>
-          Check my last games
+          Check &amp; review my games
         </button>
         <button type="button" onClick={() => onNavigate('repertoire')}>
           Open repertoire builder

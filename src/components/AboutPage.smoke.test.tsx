@@ -10,5 +10,9 @@ describe('AboutPage smoke test', () => {
     expect(html).toContain('chessreps.com');
     expect(html).toContain('pull request');
     expect(html).toContain('GitHub');
+    expect(html).toContain('Openings Browser');
+    expect(html).toContain('Spaced Repetition (FSRS Review)');
+    expect(html).toContain('Game Review');
+    expect(html).toContain('Why it’s there');
   });
 });
