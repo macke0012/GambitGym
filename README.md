@@ -9,7 +9,9 @@ GitHub: https://github.com/macke0012/GambitGym
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # unit tests (vitest)
+npm test           # unit & smoke tests (vitest)
+npm run test:e2e   # Playwright end-to-end tests against production preview
+npm run verify     # full pipeline: typecheck + lint + unit + build + Playwright E2E
 npx oxlint         # lint
 npm run build      # production build into dist/
 ```
@@ -31,11 +33,14 @@ npm run build      # production build into dist/
   - Studies, notes, and variation mastery progress are always saved locally in `localStorage`, with one-click JSON backup export/import.
   - To enable optional email account creation and cross-device cloud sync, run `supabase/schema.sql` in a Supabase project and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
-## Deploy to the cloud
+## Deploy & CI/CD Pipeline
 
 This app is a 100% static client-side SPA (`dist/`) with no backend or server secrets required. Lichess OAuth PKCE uses the current browser origin automatically on any `https://` host.
 
-- **Vercel**: `vercel.json` is included (`npm run build`, output directory `dist`).
+- **Vercel & GitHub Actions**:
+  - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `tsc -b`, `oxlint`, Vitest, `npm run build`, and Playwright E2E tests on every push and pull request to `main`.
+  - [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs the full verification gate and deploys prebuilt artifacts to Vercel (`vercel build --prod` → `vercel deploy --prebuilt --prod --skip-domain` → `vercel promote`). Add `VERCEL_TOKEN` in your GitHub repository **Settings → Secrets and variables → Actions** to enable automatic production releases on push.
+  - `vercel.json` is included for SPA rewrites and immutable asset caching.
 - **Cloudflare Pages / Netlify**: `public/_redirects` and `public/_headers` are included (`npm run build`, output directory `dist`).
 - **Subpath hosting (e.g. GitHub Pages)**: set `VITE_BASE=/your-repo/` before building:
 

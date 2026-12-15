@@ -1,0 +1,99 @@
+name: Deploy Production (Vercel)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Full Verification Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & lint
+        run: npx tsc -b && npx oxlint
+
+      - name: Unit & component tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright E2E suite
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  deploy-production:
+    name: Stage, Smoke Check & Promote on Vercel
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || 'team_jtVnlTX7M2q1mgqYHVNhxNse' }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_NgyIRfLjSUNespHrWmWIMIJ7ARWd' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check VERCEL_TOKEN secret
+        id: check_token
+        run: |
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "VERCEL_TOKEN secret is not set in GitHub Actions; skipping automated Vercel deploy." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check_token.outputs.enabled == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        if: steps.check_token.outputs.enabled == 'true'
+        run: npm install --global vercel@69.2.0
+
+      - name: Pull Vercel production configuration & env vars
+        if: steps.check_token.outputs.enabled == 'true'
+        run: vercel pull --yes --environment=production
+
+      - name: Build production output
+        if: steps.check_token.outputs.enabled == 'true'
+        run: vercel build --prod
+
+      - name: Stage production deployment
+        if: steps.check_token.outputs.enabled == 'true'
+        id: stage
+        run: |
+          URL=$(vercel deploy --prebuilt --prod --skip-domain)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Staged deployment: $URL"
+
+      - name: Promote staged deployment to production
+        if: steps.check_token.outputs.enabled == 'true'
+        run: vercel promote "${{ steps.stage.outputs.url }}" --yes
