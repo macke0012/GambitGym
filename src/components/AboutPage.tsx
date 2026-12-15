@@ -135,6 +135,47 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
         </div>
       </section>
 
+      <section className="ab-section" aria-labelledby="ab-privacy-heading">
+        <div className="ab-section-head">
+          <h2 id="ab-privacy-heading">Privacy: what’s collected &amp; what isn’t</h2>
+          <p className="muted">
+            GambitGym keeps lightweight anonymous stats so we can see which openings and features help players most — never who you are.
+          </p>
+        </div>
+
+        <div className="ab-privacy-grid">
+          <article className="ab-privacy-card is-yes">
+            <h3>What is collected (anonymous)</h3>
+            <ul className="ab-list muted">
+              <li>
+                <strong>Anonymous session UUID:</strong> a random browser-generated ID in <code>localStorage</code> to count unique daily/weekly users without cookies.
+              </li>
+              <li>
+                <strong>Opening &amp; feature counts:</strong> which openings are practiced (ECO code, name, White/Black, drill mode) and aggregate feature counters (such as Game Reviews run or SRS visits).
+              </li>
+              <li>
+                <strong>Optional cloud sync (opt-in only):</strong> if you choose to create an account via <strong>Save / Sync</strong>, your studies, FSRS cards, and settings are stored privately for cross-device sync.
+              </li>
+            </ul>
+          </article>
+
+          <article className="ab-privacy-card is-no">
+            <h3>What is not collected</h3>
+            <ul className="ab-list muted">
+              <li>
+                <strong>No personal identity in analytics:</strong> no names, IP addresses, emails, or Lichess / Chess.com usernames are attached to usage stats.
+              </li>
+              <li>
+                <strong>No cookies, ads, or third-party trackers:</strong> no Google Analytics, no ad networks, no cross-site pixels, and no browser fingerprinting.
+              </li>
+              <li>
+                <strong>No uploaded games or PGNs:</strong> recent games, PGNs, and Stockfish Game Reviews run 100% locally in your browser and stay on your device.
+              </li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
       <div className="ab-grid">
         <article className="ab-card">
           <h2>Vibecoded &amp; Open Source</h2>

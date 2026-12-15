@@ -14,5 +14,7 @@ describe('AboutPage smoke test', () => {
     expect(html).toContain('Spaced Repetition (FSRS Review)');
     expect(html).toContain('Game Review');
     expect(html).toContain('Why it’s there');
+    expect(html).toContain('What is collected');
+    expect(html).toContain('What is not collected');
   });
 });
