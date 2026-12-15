@@ -1,0 +1,327 @@
+/* EnginePlayView: Play vs Stockfish & Punish the Mistake layout and controls. */
+
+.epv {
+  --epv-best-arrow: var(--good);
+  --epv-last-move: rgba(255, 221, 0, 0.32);
+  --epv-selected: rgba(255, 221, 0, 0.5);
+  --epv-target: rgba(0, 0, 0, 0.18);
+  --epv-drop: rgba(255, 255, 255, 0.75);
+  --epv-mistake-sq: rgba(192, 57, 43, 0.42);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---- Toolbar ---------------------------------------------------------------------------- */
+
+.epv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.epv-mode-tabs,
+.epv-side-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.epv-mode-tabs button,
+.epv-side-toggle button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.epv-mode-tabs button.active,
+.epv-side-toggle button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.epv-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.epv-skill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.epv-skill-label select {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.epv-punish-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+}
+
+/* ---- Main workspace --------------------------------------------------------------------- */
+
+.epv-workspace {
+  display: grid;
+  grid-template-columns: minmax(280px, 540px) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.epv-board-stage {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.epv-board-wrap {
+  width: 100%;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- Side panel ------------------------------------------------------------------------- */
+
+.epv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.epv-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.epv-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.epv-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.epv-eco {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 4px;
+}
+
+.epv-opening-name {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.epv-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+  flex: none;
+}
+
+.epv-swatch.is-white {
+  background: #fff;
+}
+
+.epv-swatch.is-black {
+  background: #222;
+}
+
+.epv-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border-left: 3px solid var(--border);
+}
+
+.epv-status.tone-good {
+  color: var(--good);
+  border-left-color: var(--good);
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+}
+
+.epv-status.tone-bad {
+  color: var(--bad);
+  border-left-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+
+.epv-status.tone-muted {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.epv-status.tone-neutral {
+  border-left-color: var(--accent);
+}
+
+/* ---- Mistake alert card ----------------------------------------------------------------- */
+
+.epv-mistake-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+.epv-mistake-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bad);
+}
+
+.epv-mistake-detail,
+.epv-mistake-sub {
+  margin: 0;
+  font-size: 13px;
+}
+
+.epv-mistake-san {
+  font-weight: 700;
+}
+
+.epv-mistake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* ---- Move list -------------------------------------------------------------------------- */
+
+.epv-moves {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  max-height: 240px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.epv-moves-empty {
+  padding: 10px 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.epv-moves li {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  align-items: center;
+  padding: 1px 10px;
+}
+
+.epv-move-num {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.epv-move {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.epv-move.is-last {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* ---- Actions ---------------------------------------------------------------------------- */
+
+.epv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Responsive (mobile down to 375px) -------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .epv-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .epv-board-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .epv-toolbar {
+    padding: 10px 12px;
+  }
+
+  .epv-panel {
+    padding: 14px;
+  }
+}

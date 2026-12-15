@@ -1,0 +1,235 @@
+/* Drill board + side panel. Owned by the drill agent. Uses the tokens from index.css. */
+
+.drill {
+  /* Board overlays (used from inline styles in DrillBoard.tsx). Tweak here. */
+  --drill-hint: var(--warn);                      /* hint arrows — read once by JS (SVG can't use var()) */
+  --drill-last-move: rgba(255, 221, 0, 0.32);     /* conventional soft yellow, readable on --sq-light/--sq-dark */
+  --drill-selected: rgba(255, 221, 0, 0.5);
+  --drill-target: rgba(0, 0, 0, 0.18);            /* legal-move dots / capture rings */
+  --drill-drop: rgba(255, 255, 255, 0.75);        /* square under a dragged piece */
+  --drill-flash: color-mix(in srgb, var(--bad) 70%, transparent);
+  --drill-board-size: clamp(280px, calc(100vh - 140px), 560px);
+
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+}
+
+.drill-board-col {
+  flex: 0 1 var(--drill-board-size);
+  min-width: 0;
+}
+.drill-board {
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes drill-flash-a {
+  from { box-shadow: inset 0 0 0 100vmax var(--drill-flash); }
+  to   { box-shadow: inset 0 0 0 100vmax transparent; }
+}
+@keyframes drill-flash-b {
+  from { box-shadow: inset 0 0 0 100vmax var(--drill-flash); }
+  to   { box-shadow: inset 0 0 0 100vmax transparent; }
+}
+
+/* ---- Panel ------------------------------------------------------------------------------ */
+
+.drill-panel {
+  flex: 1 1 300px;
+  min-width: 260px;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.drill-head { display: flex; flex-direction: column; gap: 6px; }
+.drill-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.drill-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 1px 8px;
+  font-size: 12px; font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+.drill-eco {
+  margin-left: auto;
+  font-size: 12px; font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 4px;
+}
+.drill-name { font-size: 18px; font-weight: 650; }
+.drill-target { margin: 0; font-size: 13px; }
+.drill-target .mono { font-size: 12px; }
+
+.drill-swatch {
+  display: inline-block;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+  flex: none;
+}
+.drill-swatch.is-white { background: #fff; }
+.drill-swatch.is-black { background: #222; }
+
+.drill-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border-left: 3px solid var(--border);
+}
+.drill-status.tone-good { color: var(--good); border-left-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.drill-status.tone-bad  { color: var(--bad);  border-left-color: var(--bad);  background: color-mix(in srgb, var(--bad) 9%, transparent); }
+.drill-status.tone-muted { color: var(--text-muted); font-weight: 500; }
+.drill-status.tone-neutral { border-left-color: var(--accent); }
+
+.drill-detail { margin-top: -6px; font-size: 13px; }
+.drill-detail p { margin: 0; }
+.drill-hint-text { color: var(--warn); font-weight: 600; }
+
+/* Past the line: how often the last move is played, how it scores, and the reply. */
+.drill-feedback {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-top: -4px;
+  font-size: 13px;
+}
+.drill-feedback p { margin: 0; }
+.drill-feedback-main { font-variant-numeric: tabular-nums; }
+.drill-feedback-san { font-weight: 650; }
+.drill-feedback-reply { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Where the numbers come from + the explorer's notice (one line). */
+.drill-source {
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0;
+  margin-top: -6px;
+  font-size: 12px;
+}
+.drill-source-badge {
+  flex: none;
+  padding: 1px 7px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.drill-notice {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.drill-progress { display: flex; flex-direction: column; gap: 6px; }
+.drill-progress-label {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 13px;
+}
+.drill-progress-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.drill-progress-bar > span {
+  display: block; height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+/* ---- Move list -------------------------------------------------------------------------- */
+
+.drill-moves {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  max-height: 216px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.drill-moves-empty { padding: 10px 12px; font-family: var(--sans); font-size: 13px; }
+.drill-moves li {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  align-items: center;
+  padding: 1px 10px;
+}
+.drill-move-num { color: var(--text-muted); font-size: 12px; }
+.drill-move {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+.drill-move.is-trainee { color: var(--text); font-weight: 600; }
+.drill-move.is-last { background: var(--accent-soft); }
+.drill-move.had-mistakes {
+  text-decoration: underline dotted var(--bad);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* ---- Actions / summary ------------------------------------------------------------------ */
+
+.drill-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.drill-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.drill kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 0 4px;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+.drill button.primary kbd { color: inherit; border-color: currentColor; opacity: 0.7; }
+@media (hover: none) {
+  .drill kbd { display: none; }
+}
+
+.drill-summary {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+}
+.drill-summary h3 { font-size: 16px; color: var(--good); }
+.drill-summary p { margin: 0; font-size: 13px; }
+.drill-summary .drill-reached { font-size: 14px; }
+.drill-reached .mono { font-size: 12px; }
+.drill-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  margin: 0;
+}
+.drill-stats div { display: flex; flex-direction: column; }
+.drill-stats dt { font-size: 12px; color: var(--text-muted); }
+.drill-stats dd { margin: 0; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.drill-stats dd.is-bad { color: var(--bad); }
+
+/* ---- Narrow screens: board full width, panel below -------------------------------------- */
+
+@media (max-width: 760px) {
+  .drill { flex-direction: column; align-items: stretch; gap: 16px; }
+  .drill-board-col { flex: none; width: 100%; max-width: 560px; margin: 0 auto; }
+  .drill-panel { max-width: none; min-width: 0; padding: 14px; }
+}

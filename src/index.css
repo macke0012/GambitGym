@@ -1,0 +1,67 @@
+/* Base styles and design tokens. Owned by the integrator. Components use these variables. */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #efede8;
+  --text: #1f1d1a;
+  --text-muted: #6b675f;
+  --border: #dedad2;
+  --accent: #2f6f4f;          /* primary actions, selection */
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(47, 111, 79, 0.12);
+  --good: #2f8f4f;            /* correct move feedback */
+  --bad: #c0392b;             /* wrong move feedback */
+  --warn: #b7791f;
+  --radius: 8px;
+  --gap: 16px;
+  --shadow: 0 1px 2px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.06);
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Board square colours, passed to react-chessboard */
+  --sq-light: #eeeed2;
+  --sq-dark: #769656;
+
+  font: 15px/1.45 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: light dark;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513;
+    --surface: #201f1c;
+    --surface-2: #2a2925;
+    --text: #ecebe7;
+    --text-muted: #a19d94;
+    --border: #3a3833;
+    --accent: #5fb98a;
+    --accent-contrast: #0f1a14;
+    --accent-soft: rgba(95, 185, 138, 0.15);
+    --good: #5fb98a;
+    --bad: #ef6b5b;
+    --warn: #e0a84a;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+#root { min-height: 100vh; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+button {
+  font: inherit; cursor: pointer; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 6px 12px;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+input, select {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.muted { color: var(--text-muted); }
+.mono { font-family: var(--mono); }

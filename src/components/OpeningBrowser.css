@@ -1,0 +1,620 @@
+/* Opening browser. All classes are prefixed `ob-`; colours come from the tokens in index.css. */
+
+.ob {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ob-finder,
+.ob-detail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.ob-eco {
+  flex: none;
+  font: 600 11px/1 var(--mono);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.ob-eco-lg {
+  font-size: 13px;
+  padding: 5px 8px;
+}
+
+/* ------------------------------------------------------------------ finder */
+
+.ob-finder {
+  /* Fills the viewport below the app header; the list scrolls on its own. */
+  position: sticky;
+  top: 16px;
+  height: calc(100vh - 100px);
+  height: calc(100dvh - 100px);
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ob-search {
+  position: relative;
+  padding: 12px 12px 10px;
+}
+
+.ob-search input {
+  width: 100%;
+  padding: 8px 34px 8px 12px;
+}
+
+.ob-search input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.ob-search-clear {
+  position: absolute;
+  right: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ob-search-clear:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.ob-chip {
+  padding: 3px 10px;
+  font-size: 13px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: var(--surface-2);
+}
+
+.ob-chip.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ob-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ob-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 2px 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ob-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.ob-tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.ob-tab-letter {
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.ob-tab-label {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.ob-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+
+.ob-list-note,
+.ob-list-empty {
+  margin: 4px 10px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ob-list-empty {
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+/* Family rows */
+
+.ob-family-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.ob-family-row:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.ob-family-row[aria-expanded='true'] {
+  /* Stays visible while scrolling a long family, so it can be collapsed again. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+  box-shadow: 0 1px 0 var(--border);
+  border-radius: 6px 6px 0 0;
+}
+
+.ob-chevron {
+  flex: none;
+  width: 10px;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.ob-family-row[aria-expanded='true'] .ob-chevron {
+  transform: rotate(90deg);
+}
+
+.ob-family-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-family-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ob-eco-range {
+  flex: none;
+  min-width: 6.6em;
+  text-align: right;
+  font: 11px/1 var(--mono);
+  color: var(--text-muted);
+}
+
+.ob-variations {
+  margin: 2px 0 8px 15px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+
+/* Opening rows */
+
+.ob-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+}
+
+.ob-row:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.ob-row.is-selected,
+.ob-row.is-selected:hover:not(:disabled) {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ob-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ob-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.ob-row-name strong {
+  font-weight: 600;
+}
+
+.ob-name-family {
+  color: var(--text-muted);
+}
+
+.ob-row-moves {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 12px/1.4 var(--mono);
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ detail */
+
+.ob-detail {
+  padding: 20px;
+  min-width: 0;
+}
+
+.ob-detail:focus {
+  outline: none;
+}
+
+.ob-detail:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ob-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ob-detail-title {
+  min-width: 0;
+}
+
+.ob-eyebrow {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.ob-detail-head h2 {
+  font-size: 22px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.ob-detail-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.ob-board-col {
+  flex: 0 1 400px;
+  min-width: 260px;
+}
+
+.ob-board {
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+
+.ob-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ob-stepper button {
+  padding: 4px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.ob-ply {
+  flex: 1;
+  text-align: center;
+  font: 13px var(--mono);
+  white-space: nowrap;
+}
+
+.ob-ply-count {
+  color: var(--text-muted);
+}
+
+.ob-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 13px/1.6 var(--mono);
+}
+
+.ob-moves li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+}
+
+.ob-move-no {
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.ob-move {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+}
+
+.ob-move:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.ob-move.is-ahead {
+  color: var(--text-muted);
+}
+
+.ob-move.is-current,
+.ob-move.is-current:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ob-warning {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.ob-side {
+  flex: 1 1 250px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Train controls */
+
+.ob-train {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.ob-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ob-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.ob-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.ob-segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+}
+
+.ob-segmented button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ob-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+}
+
+.ob-swatch.is-white {
+  background: #fff;
+}
+
+.ob-swatch.is-black {
+  background: #1f1d1a;
+}
+
+.ob-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ob-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.ob-mode[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ob-mode-title {
+  font-weight: 600;
+}
+
+.ob-mode-desc {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.ob-start {
+  margin-top: 2px;
+  padding: 9px 12px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.ob-rep-vars {
+  margin-top: 6px;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 14px;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ob-rep-vars:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ob-hint {
+  margin: -6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Explorer statistics (the table itself is styled in explorer/ExplorerStats.css) */
+
+.ob-explorer {
+  min-width: 0;
+}
+
+/* Welcome (nothing selected) */
+
+.ob-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 360px;
+  padding: 40px 32px;
+  text-align: center;
+}
+
+.ob-welcome-icon {
+  font-size: 44px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.ob-welcome h2 {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.ob-welcome p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ narrow screens */
+
+@media (max-width: 860px) {
+  .ob {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .ob-finder {
+    position: static;
+    height: auto;
+    min-height: 0;
+  }
+
+  .ob-list {
+    flex: none;
+    max-height: 50vh;
+  }
+
+  .ob-detail {
+    padding: 14px;
+  }
+
+  .ob-welcome {
+    min-height: 0;
+    padding: 28px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-chevron {
+    transition: none;
+  }
+}

@@ -1,0 +1,111 @@
+.gac-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gac-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gac-head h3 {
+  font-size: 14px;
+}
+
+.gac-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.gac-badge.is-on-book {
+  background: var(--accent-soft);
+  color: var(--good);
+}
+
+.gac-badge.is-user-deviated {
+  background: rgba(192, 57, 43, 0.14);
+  color: var(--bad);
+}
+
+.gac-badge.is-opponent-novelty {
+  background: rgba(183, 121, 31, 0.16);
+  color: var(--warn);
+}
+
+.gac-badge.is-no-repertoire {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.gac-empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.gac-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+
+.gac-rep-name {
+  font-weight: 600;
+}
+
+.gac-prep-count {
+  font-size: 12.5px;
+}
+
+.gac-deviation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.gac-moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.gac-played {
+  font-weight: 600;
+}
+
+.gac-sep {
+  font-size: 12px;
+}
+
+.gac-expected {
+  color: var(--text-muted);
+}
+
+.gac-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gac-actions button {
+  font-size: 13px;
+  padding: 5px 10px;
+}

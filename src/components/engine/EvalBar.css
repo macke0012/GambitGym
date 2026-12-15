@@ -1,0 +1,146 @@
+/* Stockfish evaluation bar: 28px vertical bar alongside the board on desktop, horizontal bar on mobile. */
+
+.eval-bar {
+  --eval-pct: 50%;
+  --eval-white: #f4f2ec;
+  --eval-white-text: #1c1b18;
+  --eval-black: #262420;
+  --eval-black-text: #f1efe9;
+
+  position: relative;
+  width: 28px;
+  min-height: 280px;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--eval-black);
+  box-shadow: var(--shadow);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.eval-bar-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--eval-pct);
+  background: var(--eval-white);
+  transition: height 280ms ease;
+}
+
+.eval-bar.is-white .eval-bar-fill {
+  bottom: 0;
+  top: auto;
+}
+
+.eval-bar.is-black .eval-bar-fill {
+  top: 0;
+  bottom: auto;
+}
+
+.eval-bar-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  padding: 5px 2px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Place label inside the dominant (>= 50%) half so it always has room and contrast. */
+.eval-bar.is-white-lead .eval-bar-label {
+  color: var(--eval-white-text);
+}
+.eval-bar.is-black-lead .eval-bar-label {
+  color: var(--eval-black-text);
+}
+
+.eval-bar.is-white.is-white-lead .eval-bar-label,
+.eval-bar.is-black.is-black-lead .eval-bar-label {
+  bottom: 2px;
+  top: auto;
+}
+
+.eval-bar.is-white.is-black-lead .eval-bar-label,
+.eval-bar.is-black.is-white-lead .eval-bar-label {
+  top: 2px;
+  bottom: auto;
+}
+
+.eval-bar.is-analyzing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(128, 128, 128, 0.16) 50%,
+    transparent 100%
+  );
+  animation: eval-bar-pulse 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes eval-bar-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+
+@media (max-width: 760px) {
+  .eval-bar {
+    width: 100%;
+    height: 22px;
+    min-height: 0;
+  }
+
+  .eval-bar-fill {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    width: var(--eval-pct);
+    transition: width 280ms ease;
+  }
+
+  .eval-bar.is-white .eval-bar-fill {
+    left: 0;
+    right: auto;
+    bottom: 0;
+  }
+
+  .eval-bar.is-black .eval-bar-fill {
+    right: 0;
+    left: auto;
+    top: 0;
+  }
+
+  .eval-bar-label {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    padding: 0 8px;
+    width: auto;
+  }
+
+  .eval-bar.is-white.is-white-lead .eval-bar-label,
+  .eval-bar.is-black.is-black-lead .eval-bar-label {
+    left: 0;
+    right: auto;
+    top: 50%;
+    bottom: auto;
+  }
+
+  .eval-bar.is-white.is-black-lead .eval-bar-label,
+  .eval-bar.is-black.is-white-lead .eval-bar-label {
+    right: 0;
+    left: auto;
+    top: 50%;
+    bottom: auto;
+  }
+}

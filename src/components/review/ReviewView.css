@@ -1,0 +1,373 @@
+.rv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  --hm-0: var(--surface-2);
+  --hm-1: rgba(47, 111, 79, 0.28);
+  --hm-2: rgba(47, 111, 79, 0.52);
+  --hm-3: rgba(47, 111, 79, 0.76);
+  --hm-4: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  .rv {
+    --hm-1: rgba(95, 185, 138, 0.25);
+    --hm-2: rgba(95, 185, 138, 0.48);
+    --hm-3: rgba(95, 185, 138, 0.74);
+    --hm-4: var(--accent);
+  }
+}
+
+.rv-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rv-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rv-stat-label {
+  font-size: 12px;
+}
+
+.rv-stat-value {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.rv-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 480px) minmax(260px, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+.rv-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rv-board-wrap {
+  width: 100%;
+  max-width: 480px;
+}
+
+.rv-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rv-exit-practice {
+  margin-left: auto;
+}
+
+.rv-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rv-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rv-rep-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rv-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.rv-color-dot.white {
+  background: #ffffff;
+}
+
+.rv-color-dot.black {
+  background: #1f1d1a;
+}
+
+.rv-queue-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rv-opening {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rv-eco {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.rv-setup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rv-setup-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rv-banner {
+  padding: 9px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rv-banner.neutral {
+  background: var(--surface-2);
+}
+
+.rv-banner.correct {
+  background: var(--accent-soft);
+  color: var(--good);
+}
+
+.rv-banner.wrong {
+  background: rgba(192, 57, 43, 0.14);
+  color: var(--bad);
+}
+
+.rv-ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rv-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--bg);
+}
+
+.rv-rate-btn.recommended {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rv-rate-btn.again.recommended {
+  border-color: var(--bad);
+  background: rgba(192, 57, 43, 0.12);
+}
+
+.rv-rate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.rv-rate-top kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.rv-rate-interval {
+  font-size: 12px;
+}
+
+.rv-mistake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-mistake-hint {
+  font-size: 13px;
+}
+
+.rv-caught-up {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-caught-up p {
+  margin: 0;
+  max-width: 440px;
+}
+
+.rv-caught-up-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rv-heatmap-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rv-heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rv-heatmap-head h3 {
+  font-size: 15px;
+}
+
+.rv-heatmap-sub {
+  font-size: 12px;
+}
+
+.rv-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.rv-heatmap-legend .rv-hm-cell {
+  width: 12px;
+  height: 12px;
+}
+
+.rv-heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.rv-hm-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--hm-0);
+}
+
+.rv-hm-cell.level-0 {
+  background: var(--hm-0);
+}
+
+.rv-hm-cell.level-1 {
+  background: var(--hm-1);
+}
+
+.rv-hm-cell.level-2 {
+  background: var(--hm-2);
+}
+
+.rv-hm-cell.level-3 {
+  background: var(--hm-3);
+}
+
+.rv-hm-cell.level-4 {
+  background: var(--hm-4);
+}
+
+@media (max-width: 860px) {
+  .rv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rv-board-wrap {
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .rv-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rv-ratings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rv-heatmap-grid {
+    gap: 3px;
+  }
+}
