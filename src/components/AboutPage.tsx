@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import type { AppSection } from './LandingPage';
 import './AboutPage.css';
 
@@ -77,7 +78,79 @@ const FEATURES: readonly FeatureGuideItem[] = [
   },
 ];
 
+const SECTION_IDS = ['features', 'privacy', 'story'] as const;
+type AboutAccordionId = (typeof SECTION_IDS)[number];
+
+interface ExpandableSectionProps {
+  id: AboutAccordionId;
+  badge: string;
+  title: string;
+  summary: string;
+  open: boolean;
+  onToggle: (id: AboutAccordionId) => void;
+  children: ReactNode;
+}
+
+function ExpandableSection({
+  id,
+  badge,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: ExpandableSectionProps) {
+  const panelId = `ab-panel-${id}`;
+  const headingId = `ab-heading-${id}`;
+  return (
+    <section className={`ab-acc ${open ? 'is-open' : ''}`} aria-labelledby={headingId}>
+      <button
+        type="button"
+        id={headingId}
+        className="ab-acc-trigger"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => onToggle(id)}
+      >
+        <div className="ab-acc-head">
+          <div className="ab-acc-title-row">
+            <span className="ab-badge">{badge}</span>
+            <h2>{title}</h2>
+          </div>
+          <p className="muted ab-acc-summary">{summary}</p>
+        </div>
+        <span className="ab-acc-chevron" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+
+      <div id={panelId} className="ab-acc-collapse" aria-hidden={!open}>
+        <div className="ab-acc-inner">{children}</div>
+      </div>
+    </section>
+  );
+}
+
 export default function AboutPage({ onNavigate }: AboutPageProps) {
+  const [openSections, setOpenSections] = useState<Set<AboutAccordionId>>(() => new Set());
+
+  const allOpen = SECTION_IDS.every((id) => openSections.has(id));
+
+  function toggleSection(id: AboutAccordionId) {
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAll() {
+    setOpenSections(allOpen ? new Set() : new Set(SECTION_IDS));
+  }
+
   return (
     <div className="ab">
       <section className="ab-hero">
@@ -90,147 +163,190 @@ export default function AboutPage({ onNavigate }: AboutPageProps) {
         </p>
       </section>
 
-      <section className="ab-section" aria-labelledby="ab-guide-heading">
-        <div className="ab-section-head">
-          <h2 id="ab-guide-heading">Features, how to use them &amp; why they’re here</h2>
-          <p className="muted">
-            Every section connects into one training loop: discover lines, drill variations, retain with FSRS, play vs Stockfish, and review real games.
-          </p>
-        </div>
+      <div className="ab-controls">
+        <span className="muted">Select any section below to expand details</span>
+        <button type="button" onClick={toggleAll}>
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </button>
+      </div>
 
-        <div className="ab-guide-grid">
-          {FEATURES.map((item) => (
-            <article key={item.id} className="ab-feature-card">
-              <div className="ab-feature-top">
-                <span className="ab-badge">{item.badge}</span>
-                <h3>{item.title}</h3>
-              </div>
+      <div className="ab-accordion-stack">
+        <ExpandableSection
+          id="features"
+          badge="6 Tools"
+          title="Features, how to use them & why they’re here"
+          summary="Openings Browser, Repertoire Builder, FSRS Spaced Repetition, Stockfish Lab, My Games & Game Review, and Local-First Sync."
+          open={openSections.has('features')}
+          onToggle={toggleSection}
+        >
+          <div className="ab-guide-grid">
+            {FEATURES.map((item) => (
+              <article key={item.id} className="ab-feature-card">
+                <div className="ab-feature-top">
+                  <span className="ab-badge">{item.badge}</span>
+                  <h3>{item.title}</h3>
+                </div>
 
-              <dl className="ab-dl">
-                <div>
-                  <dt>What it does</dt>
-                  <dd className="muted">{item.what}</dd>
-                </div>
-                <div>
-                  <dt>How to use it</dt>
-                  <dd className="muted">{item.how}</dd>
-                </div>
-                <div>
-                  <dt>Why it’s there</dt>
-                  <dd className="muted">{item.why}</dd>
-                </div>
-              </dl>
+                <dl className="ab-dl">
+                  <div>
+                    <dt>What it does</dt>
+                    <dd className="muted">{item.what}</dd>
+                  </div>
+                  <div>
+                    <dt>How to use it</dt>
+                    <dd className="muted">{item.how}</dd>
+                  </div>
+                  <div>
+                    <dt>Why it’s there</dt>
+                    <dd className="muted">{item.why}</dd>
+                  </div>
+                </dl>
 
-              {item.section && item.ctaLabel && (
-                <button
-                  type="button"
-                  className="ab-feature-cta"
-                  onClick={() => onNavigate(item.section!)}
-                >
-                  {item.ctaLabel} →
-                </button>
-              )}
+                {item.section && item.ctaLabel && (
+                  <button
+                    type="button"
+                    className="ab-feature-cta"
+                    onClick={() => onNavigate(item.section!)}
+                    tabIndex={openSections.has('features') ? 0 : -1}
+                  >
+                    {item.ctaLabel} →
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+        </ExpandableSection>
+
+        <ExpandableSection
+          id="privacy"
+          badge="No PII"
+          title="Privacy: what’s collected & what isn’t"
+          summary="Lightweight anonymous opening/feature counters only — zero names, emails, IP tracking, cookies, or uploaded games."
+          open={openSections.has('privacy')}
+          onToggle={toggleSection}
+        >
+          <div className="ab-privacy-grid">
+            <article className="ab-privacy-card is-yes">
+              <h3>What is collected (anonymous)</h3>
+              <ul className="ab-list muted">
+                <li>
+                  <strong>Anonymous session UUID:</strong> a random browser-generated ID in <code>localStorage</code> to
+                  count unique daily/weekly users without cookies.
+                </li>
+                <li>
+                  <strong>Opening &amp; feature counts:</strong> which openings are practiced (ECO code, name,
+                  White/Black, drill mode) and aggregate feature counters (such as Game Reviews run or SRS visits).
+                </li>
+                <li>
+                  <strong>Optional cloud sync (opt-in only):</strong> if you choose to create an account via{' '}
+                  <strong>Save / Sync</strong>, your studies, FSRS cards, and settings are stored privately for
+                  cross-device sync.
+                </li>
+              </ul>
             </article>
-          ))}
-        </div>
-      </section>
 
-      <section className="ab-section" aria-labelledby="ab-privacy-heading">
-        <div className="ab-section-head">
-          <h2 id="ab-privacy-heading">Privacy: what’s collected &amp; what isn’t</h2>
-          <p className="muted">
-            GambitGym keeps lightweight anonymous stats so we can see which openings and features help players most — never who you are.
-          </p>
-        </div>
+            <article className="ab-privacy-card is-no">
+              <h3>What is not collected</h3>
+              <ul className="ab-list muted">
+                <li>
+                  <strong>No personal identity in analytics:</strong> no names, IP addresses, emails, or Lichess /
+                  Chess.com usernames are attached to usage stats.
+                </li>
+                <li>
+                  <strong>No cookies, ads, or third-party trackers:</strong> no Google Analytics, no ad networks, no
+                  cross-site pixels, and no browser fingerprinting.
+                </li>
+                <li>
+                  <strong>No uploaded games or PGNs:</strong> recent games, PGNs, and Stockfish Game Reviews run 100%
+                  locally in your browser and stay on your device.
+                </li>
+              </ul>
+            </article>
+          </div>
+        </ExpandableSection>
 
-        <div className="ab-privacy-grid">
-          <article className="ab-privacy-card is-yes">
-            <h3>What is collected (anonymous)</h3>
-            <ul className="ab-list muted">
-              <li>
-                <strong>Anonymous session UUID:</strong> a random browser-generated ID in <code>localStorage</code> to count unique daily/weekly users without cookies.
-              </li>
-              <li>
-                <strong>Opening &amp; feature counts:</strong> which openings are practiced (ECO code, name, White/Black, drill mode) and aggregate feature counters (such as Game Reviews run or SRS visits).
-              </li>
-              <li>
-                <strong>Optional cloud sync (opt-in only):</strong> if you choose to create an account via <strong>Save / Sync</strong>, your studies, FSRS cards, and settings are stored privately for cross-device sync.
-              </li>
-            </ul>
-          </article>
+        <ExpandableSection
+          id="story"
+          badge="Open Source"
+          title="Vibecoded story, contributions & open tech stack"
+          summary="Built by a studying software developer, open to GitHub PRs and feature requests, powered by CC0 openings & Stockfish 19 WASM."
+          open={openSections.has('story')}
+          onToggle={toggleSection}
+        >
+          <div className="ab-grid">
+            <article className="ab-card">
+              <h3>Vibecoded &amp; Open Source</h3>
+              <p className="muted">
+                Created by a studying software developer — GambitGym is <strong>vibecoded</strong> and completely{' '}
+                <strong>open source</strong> on GitHub. Honestly, I only made this with AI because I couldn’t care
+                enough to spend days building it all by hand. Still, everything runs smoothly in your browser with
+                offline PWA caching and zero paywalled lines.
+              </p>
+            </article>
 
-          <article className="ab-privacy-card is-no">
-            <h3>What is not collected</h3>
-            <ul className="ab-list muted">
-              <li>
-                <strong>No personal identity in analytics:</strong> no names, IP addresses, emails, or Lichess / Chess.com usernames are attached to usage stats.
-              </li>
-              <li>
-                <strong>No cookies, ads, or third-party trackers:</strong> no Google Analytics, no ad networks, no cross-site pixels, and no browser fingerprinting.
-              </li>
-              <li>
-                <strong>No uploaded games or PGNs:</strong> recent games, PGNs, and Stockfish Game Reviews run 100% locally in your browser and stay on your device.
-              </li>
-            </ul>
-          </article>
-        </div>
-      </section>
+            <article className="ab-card">
+              <h3>Feature Requests &amp; PRs Welcome</h3>
+              <p className="muted">
+                Open to contributions on GitHub! If you have an idea or want a feature added, submit a feature request
+                and I’ll take a look at it. Want to add something yourself? Fork the repository and open a pull request
+                (PR).
+              </p>
+              <p>
+                <a
+                  href="https://github.com/macke0012/GambitGym"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ab-gh-link"
+                  tabIndex={openSections.has('story') ? 0 : -1}
+                >
+                  View &amp; contribute on GitHub ↗
+                </a>
+              </p>
+            </article>
 
-      <div className="ab-grid">
-        <article className="ab-card">
-          <h2>Vibecoded &amp; Open Source</h2>
-          <p className="muted">
-            Created by a studying software developer — GambitGym is <strong>vibecoded</strong> and completely{' '}
-            <strong>open source</strong> on GitHub. Honestly, I only made this with AI because I couldn’t care enough
-            to spend days building it all by hand. Still, everything runs smoothly in your browser with offline PWA
-            caching and zero paywalled lines.
-          </p>
-        </article>
-
-        <article className="ab-card">
-          <h2>Feature Requests &amp; PRs Welcome</h2>
-          <p className="muted">
-            Open to contributions on GitHub! If you have an idea or want a feature added, submit a feature request and
-            I’ll take a look at it. Want to add something yourself? Fork the repository and open a pull request (PR).
-          </p>
-          <p>
-            <a
-              href="https://github.com/macke0012/GambitGym"
-              target="_blank"
-              rel="noreferrer"
-              className="ab-gh-link"
-            >
-              View &amp; contribute on GitHub ↗
-            </a>
-          </p>
-        </article>
-
-        <article className="ab-card">
-          <h2>Open Data &amp; Tech</h2>
-          <ul className="ab-list muted">
-            <li>
-              <strong>Opening book:</strong>{' '}
-              <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noreferrer">
-                Lichess chess-openings
-              </a>{' '}
-              (CC0, 3,865 named lines)
-            </li>
-            <li>
-              <strong>Game stats &amp; recent games:</strong>{' '}
-              <a href="https://lichess.org/api" target="_blank" rel="noreferrer">
-                Lichess API
-              </a>{' '}
-              &amp;{' '}
-              <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noreferrer">
-                Chess.com Published Data API
-              </a>
-            </li>
-            <li>
-              <strong>Stack:</strong> React, TypeScript, Vite, <code>chess.js</code>,{' '}
-              <code>react-chessboard</code>, <code>ts-fsrs</code> &amp; Stockfish 19 WASM
-            </li>
-          </ul>
-        </article>
+            <article className="ab-card">
+              <h3>Open Data &amp; Tech</h3>
+              <ul className="ab-list muted">
+                <li>
+                  <strong>Opening book:</strong>{' '}
+                  <a
+                    href="https://github.com/lichess-org/chess-openings"
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={openSections.has('story') ? 0 : -1}
+                  >
+                    Lichess chess-openings
+                  </a>{' '}
+                  (CC0, 3,865 named lines)
+                </li>
+                <li>
+                  <strong>Game stats &amp; recent games:</strong>{' '}
+                  <a
+                    href="https://lichess.org/api"
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={openSections.has('story') ? 0 : -1}
+                  >
+                    Lichess API
+                  </a>{' '}
+                  &amp;{' '}
+                  <a
+                    href="https://www.chess.com/news/view/published-data-api"
+                    target="_blank"
+                    rel="noreferrer"
+                    tabIndex={openSections.has('story') ? 0 : -1}
+                  >
+                    Chess.com Published Data API
+                  </a>
+                </li>
+                <li>
+                  <strong>Stack:</strong> React, TypeScript, Vite, <code>chess.js</code>,{' '}
+                  <code>react-chessboard</code>, <code>ts-fsrs</code> &amp; Stockfish 19 WASM
+                </li>
+              </ul>
+            </article>
+          </div>
+        </ExpandableSection>
       </div>
 
       <div className="ab-actions">

@@ -1,7 +1,7 @@
 .ab {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
   max-width: 980px;
   margin: 0 auto;
   padding-bottom: 28px;
@@ -39,20 +39,134 @@
   max-width: 65ch;
 }
 
-.ab-section {
+.ab-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ab-controls button {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 11px;
+}
+
+.ab-accordion-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
-.ab-section-head h2 {
-  font-size: 19px;
-  margin-bottom: 4px;
+.ab-acc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color 180ms ease;
 }
 
-.ab-section-head p {
+.ab-acc.is-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.ab-acc-trigger {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+}
+
+.ab-acc-trigger:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-2);
+}
+
+.ab-acc-trigger:active:not(:disabled) {
+  transform: none;
+}
+
+.ab-acc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ab-acc-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ab-acc-title-row h2 {
+  font-size: 17px;
   margin: 0;
-  font-size: 14px;
+}
+
+.ab-acc-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.ab-acc-chevron {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 240ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.ab-acc.is-open .ab-acc-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ab-acc-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 200ms ease;
+}
+
+.ab-acc.is-open .ab-acc-collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ab-acc-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ab-acc.is-open .ab-acc-inner {
+  border-top: 1px solid var(--border);
+  padding: 16px 18px 18px;
 }
 
 .ab-guide-grid {
@@ -62,14 +176,13 @@
 }
 
 .ab-feature-card {
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: var(--shadow);
+  gap: 11px;
 }
 
 .ab-feature-top {
@@ -80,7 +193,7 @@
 }
 
 .ab-feature-top h3 {
-  font-size: 16px;
+  font-size: 15.5px;
 }
 
 .ab-badge {
@@ -103,7 +216,7 @@
 }
 
 .ab-dl dt {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -131,15 +244,14 @@
 }
 
 .ab-privacy-card {
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-top: 3px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: var(--shadow);
 }
 
 .ab-privacy-card.is-yes {
@@ -161,17 +273,17 @@
 }
 
 .ab-card {
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ab-card h2 {
-  font-size: 16px;
+.ab-card h3 {
+  font-size: 15.5px;
 }
 
 .ab-card p {
@@ -230,6 +342,14 @@
 @media (max-width: 540px) {
   .ab-hero {
     padding: 18px 16px;
+  }
+
+  .ab-acc-trigger {
+    padding: 14px;
+  }
+
+  .ab-acc.is-open .ab-acc-inner {
+    padding: 14px;
   }
 
   .ab-actions button {

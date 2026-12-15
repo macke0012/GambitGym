@@ -21,6 +21,11 @@ test.describe('GambitGym production bundle E2E', () => {
       await page.getByRole('navigation', { name: 'Main sections' }).getByRole('button', { name: new RegExp(`^${tab}`) }).click();
     }
 
+    const storyTrigger = page.getByRole('button', { name: /Vibecoded story/i });
+    await expect(storyTrigger).toHaveAttribute('aria-expanded', 'false');
+    await storyTrigger.click();
+    await expect(storyTrigger).toHaveAttribute('aria-expanded', 'true');
+
     await expect(page.getByRole('link', { name: /GitHub/i })).toHaveAttribute(
       'href',
       'https://github.com/macke0012/GambitGym',

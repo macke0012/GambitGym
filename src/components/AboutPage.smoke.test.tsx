@@ -16,5 +16,7 @@ describe('AboutPage smoke test', () => {
     expect(html).toContain('Why it’s there');
     expect(html).toContain('What is collected');
     expect(html).toContain('What is not collected');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('Expand all');
   });
 });
